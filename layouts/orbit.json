@@ -61,11 +61,6 @@
               "px": 6
             }
           },
-          "status": {
-            "size": {
-              "px": 28
-            }
-          },
           "sidebar-footer": {
             "size": {
               "px": 67
@@ -88,6 +83,12 @@
             "size": {
               "px": 32
             }
+          },
+          "bar": {
+            "size": {
+              "px": 28
+            },
+            "gap": 6
           }
         },
         "default": {
@@ -116,11 +117,6 @@
               "px": 10
             }
           },
-          "status": {
-            "size": {
-              "px": 34
-            }
-          },
           "sidebar-footer": {
             "size": {
               "px": 75
@@ -143,6 +139,12 @@
             "size": {
               "px": 40
             }
+          },
+          "bar": {
+            "size": {
+              "px": 34
+            },
+            "gap": 10
           }
         },
         "comfortable": {
@@ -171,11 +173,6 @@
               "px": 14
             }
           },
-          "status": {
-            "size": {
-              "px": 40
-            }
-          },
           "sidebar-footer": {
             "size": {
               "px": 86
@@ -198,6 +195,12 @@
             "size": {
               "px": 48
             }
+          },
+          "bar": {
+            "size": {
+              "px": 40
+            },
+            "gap": 14
           }
         }
       }
@@ -302,6 +305,9 @@
           },
           "sidebar": {
             "radius": null
+          },
+          "bar": {
+            "gap": null
           }
         },
         "4": {
@@ -325,6 +331,9 @@
             "size": {
               "px": 4
             }
+          },
+          "bar": {
+            "gap": 4
           }
         },
         "8": {
@@ -348,6 +357,9 @@
             "size": {
               "px": 8
             }
+          },
+          "bar": {
+            "gap": 8
           }
         },
         "12": {
@@ -371,6 +383,9 @@
             "size": {
               "px": 12
             }
+          },
+          "bar": {
+            "gap": 12
           }
         },
         "16": {
@@ -394,6 +409,9 @@
             "size": {
               "px": 16
             }
+          },
+          "bar": {
+            "gap": 16
           }
         }
       }
@@ -885,14 +903,21 @@
       ]
     },
     {
-      "id": "status",
-      "type": "block",
+      "id": "bar",
+      "type": "row",
       "size": {
         "px": 34
       },
-      "content": {
-        "mod": "orbit-status"
-      }
+      "children": [
+        {
+          "id": "status",
+          "type": "block",
+          "content": {
+            "mod": "orbit-status"
+          }
+        }
+      ],
+      "gap": 10
     },
     {
       "id": "orbit",

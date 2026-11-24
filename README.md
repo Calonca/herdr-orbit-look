@@ -210,6 +210,37 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   use as small bars, one over the other for each machine (this computer
   first; empty while a machine is offline), blue, yellow from 70%, red from
   90%, and the clock. Linux machines only.
+  - **Your own bar** (`orbit-bar.json` in herdr-app's home, yours to make;
+    with no file the bar is as described above):
+
+    ```json
+    {
+      "bar": ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"],
+      "widgets": [{ "mod": "my-widget", "width": 160 }]
+    }
+    ```
+
+    `bar` is what the bar itself draws, in that order: take a name out and
+    that widget is gone, move it and it moves. `spaces` is the taskbar,
+    `notices` is "herdr offline" and the folded tabs, `space` is the stretch
+    that pushes what follows to the right. `widgets` are mods of your own
+    (folders in `mods/`), each in a box after the bar's, in that order, as
+    wide as `width` says (160 without one); `"box": false` for a mod that
+    draws its own background. A mod can't be put between the bar's own
+    widgets. Either key can be left out: without `bar` you get the bar's
+    usual widgets, without `widgets` no others. The file is read again every
+    few seconds, so a change shows without a restart.
+    - A file that isn't valid JSON changes nothing, and a name that isn't a
+      widget or a mod is skipped: the bar says which in red until it's fixed.
+    - Updates (`install.sh` again, or the update card) never write this file
+      and leave alone any mod whose folder the look doesn't ship, so both
+      stay. Don't name your mod `orbit-…`.
+    - When a later version adds a widget to the bar, a file with `bar` keeps
+      showing exactly what it lists: add the new name (the changelog gives
+      it) to get it. A file without `bar` gets it at once.
+    - A widget with nothing to show can give up its room: it sets
+      `{ "<its name>": false }` in the shared value `orbit.bar`, and `true`
+      (or nothing) to come back.
   - The taskbar: a card per space that is pinned (in pin order), shown, or
     has agents that finished or wait for you, then those at work (each group
     most recent first). A card is the space's symbol, drawn as the sidebar draws it (filled in
@@ -317,8 +348,9 @@ sidebar, `ctrl-shift-l` the layout).
   menus where they open, the taskbar's order, pins and drag, the look
   settings), by default on a HiDPI screen (scale 2) at zoom 1.2; `--reuse`
   runs on the sandbox the last run left up. It needs Pillow.
-  `node tools/taskbar-test.mjs` and `node tools/identity-test.mjs` check the
-  taskbar's order and what a space's colour is keyed on, without a window.
+  `node tools/taskbar-test.mjs`, `node tools/identity-test.mjs` and
+  `node tools/bar-test.mjs` check the taskbar's order, what a space's colour
+  is keyed on and how `orbit-bar.json` is read, without a window.
 
 ## Credits
 

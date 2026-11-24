@@ -49,6 +49,7 @@ def mod_writes(root, find):
     find("work").pop("gap", None)
     find("orbit")["size"] = {"px": 6}
     find("status")["size"] = {"px": 28}
+    find("bar")["children"].append({"id": "bar-w-mine", "type": "block", "size": {"px": 160}, "content": {"mod": "mine"}})
     find("sidebar-footer")["size"] = {"px": 67}
     find("sidebar")["background"] = "#1616229e"
     find("sidebar")["radius"] = 4

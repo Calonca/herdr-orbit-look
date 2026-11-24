@@ -39,6 +39,7 @@ SHAPE_CALLS = {
     "panelViews": "the side panel's views (settings)",
     "viewId": "a view's block id",
     "put": "sets or deletes one key (the helper below)",
+    "shared": "herdr's shared values (reads)",
 }
 # shape()'s helper that writes: put(node, key, value). Its body as tokens.
 PUT = "const put = ( node , key , value ) => { if ( ! node ) return ; if ( value ) node [ key ] = value ; else delete node [ key ] ; } ;"
@@ -225,6 +226,7 @@ def digest_leaves_out():
     out |= {(f, "children") for f in U.LAYOUT_FRAMES}
     out |= {(f"{f}/*{s}", "size") for f in U.LAYOUT_FRAMES for s in U.LAYOUT_FRAME_SIZED}
     out.add((U.LAYOUT_VIEWS_STACK, "children"))
+    out.add((U.LAYOUT_BAR, "children"))
     return out
 
 
@@ -367,7 +369,7 @@ class RepeatedValues(unittest.TestCase):
 
 def gap_patch(g):
     out = {"root": {"padding": [0, g] if g else None}, "body": {"gap": g or None, "padding": [g, 0] if g else None},
-           "work": {"gap": g or None}, "orbit": {"size": {"px": max(4, g)}}}
+           "work": {"gap": g or None}, "orbit": {"size": {"px": max(4, g)}}, "bar": {"gap": g or None}}
     if not g:
         out["sidebar"] = {"radius": None}
     return out
@@ -386,7 +388,8 @@ class Options(unittest.TestCase):
         for name, d in self.densities.items():
             want = gap_patch(d["gap"])
             want["root"]["terminal_padding"] = d["padding"]
-            want.update({"status": {"size": {"px": d["status"]}}, "sidebar-footer": {"size": {"px": d["footer"]}},
+            want["bar"]["size"] = {"px": d["status"]}
+            want.update({"sidebar-footer": {"size": {"px": d["footer"]}},
                          "sidebar": {"radius": d["radius"]}})
             for p in ("left", "right", "panel"):
                 want[f"{p}-tabs"] = {"size": {"px": d["header"] + self.line}}

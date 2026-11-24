@@ -97,6 +97,14 @@ Scenarios:
           scrolls by about one, held it goes on; the wheel, up and down or
           sideways, scrolls; an arrow only where something is hidden; a row
           of three and a taskbar that fits: no arrows, nothing moved
+  bar     the bottom bar's settings file (orbit-bar.json in the app's home):
+          none, the bar as it always was; "bar" takes widgets out and puts
+          the others in its order, while running; a mod listed in "widgets"
+          (the format before "bar" existed) gets a block after the bar's box,
+          shows the space in view, and the look still hashes as installed; a
+          broken file keeps the bar and says so, a wrong name is said and the
+          rest shown; install.sh run again and update.py's own update keep
+          the file and the mod's folder, and the widget is back in the bar
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -1693,6 +1701,137 @@ def herdr_pill():
     34 px tall), in logical window pixels: its top."""
     return H - (16 + 34) * ZOOM
 
+BAR_FILE = f"{HOME}/orbit-bar.json"
+BAR = ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"]
+WIDGET = """import { View, div } from "gpui-kit";
+import { spaces, shared, setShared, theme } from "herdr";
+// tools/regress.py bar: a person's own bar widget, the name of the space in view.
+export default class Widget extends View {
+  render() {
+    const s = spaces().find((x) => x.active);
+    const say = { space: s?.name ?? null, machine: s?.machine ?? null };
+    if (JSON.stringify(shared("regress.widget")) !== JSON.stringify(say)) setShared("regress.widget", say);
+    return div().size_full().flex().items_center().px(14).text_color(theme().foreground).child(say.space ?? "");
+  }
+}
+"""
+UNPROBE = """import { View, div } from "gpui-kit";
+import { setShared } from "herdr";
+// tools/regress.py bar: forget where the bar's widgets were.
+export default class Unprobe extends View {
+  init() { setShared("orbit.probe.status", {}); }
+  render() { return div(); }
+}
+"""
+
+
+def bar(ids):
+    def mod(name, text):
+        os.makedirs(f"{HOME}/mods/{name}", exist_ok=True)
+        open(f"{HOME}/mods/{name}/main.js", "w").write(text)
+        open(f"{HOME}/mods/{name}/mod.json", "w").write('{ "place": "none" }\n')
+
+    def write(text):
+        open(BAR_FILE, "w").write(text if isinstance(text, str) else json.dumps(text, indent=2) + "\n")
+
+    def blocks():
+        """The bar's row in the layout file: [(id, px width)]."""
+        def find(n):
+            if n.get("id") == "bar":
+                return n
+            return next((f for f in map(find, n.get("children", [])) if f), None)
+        try:
+            row = find(json.load(open(f"{HOME}/layouts/orbit.json")))
+        except Exception:
+            return None
+        return [(c["id"], (c.get("size") or {}).get("px")) for c in row["children"]] if row else None
+
+    def bar_set(names, problem=None, timeout=8):
+        """Until the status bar is told to draw `names`; `problem`: words its
+        notice must have (None: no notice)."""
+        def ok():
+            got = shared().get("orbit.bar.set") or {}
+            said = got.get("problem")
+            return got.get("bar") == names and (said is None if problem is None else bool(said) and all(w in said for w in problem))
+        return wait(ok, timeout)
+
+    def places():
+        """Where the bar's widgets are now, left to right: their probe keys."""
+        tab = do("tab.new", {"mod": "regress-unprobe"}).get("tab")
+        wait(lambda: shared().get("orbit.probe.status") == {})
+        do("tab.close", {"id": tab, "confirmed": True})
+        select(ids["shown"][0])
+        p = sweep()
+        return [k.split(":")[0] for k, v in sorted(p.items(), key=lambda kv: kv[1]["x"]) if not k.startswith("pin")]
+
+    def squash(seq):
+        return [k for i, k in enumerate(seq) if i == 0 or seq[i - 1] != k]
+
+    mod("regress-widget", WIDGET)
+    mod("regress-unprobe", UNPROBE)
+    if os.path.exists(BAR_FILE):
+        os.remove(BAR_FILE)
+    time.sleep(0.5)
+    select(ids["shown"][0])
+    check("bar", "no file: the bar's own widgets, no notice", bar_set(BAR), json.dumps(shared().get("orbit.bar.set")))
+    check("bar", "no file: only the status block in the bar's row", wait(lambda: blocks() == [("status", None)], 5), str(blocks()))
+    was = squash(places())
+    check("bar", "no file: sidebar, taskbar, cpu, ram, disk", was == ["sidebar", "task", "cpu", "ram", "disk"], str(was))
+
+    write({"bar": ["cpu", "disk", "space", "spaces", "sidebar"]})
+    check("bar", "\"bar\" written while running: taken in", bar_set(["cpu", "disk", "space", "spaces", "sidebar"]), json.dumps(shared().get("orbit.bar.set")))
+    now = squash(places())
+    check("bar", "ram left out, the others in the file's order", now == ["cpu", "disk", "task", "sidebar"], str(now))
+    shot("bar-reordered")
+
+    widget = {"widgets": [{"mod": "regress-widget", "width": 120}]}
+    write(widget)
+    check("bar", "only \"widgets\" (the old format): the bar's own widgets as they were", bar_set(BAR), json.dumps(shared().get("orbit.bar.set")))
+    want = [("status", None), ("bar-w-regress-widget", 120)]
+    check("bar", "the listed mod has a block after the bar's box, as wide as asked", wait(lambda: blocks() == want, 8), str(blocks()))
+    check("bar", "the widget runs: it shows the space in view", wait(lambda: (shared().get("regress.widget") or {}).get("space") == "shown", 5), str(shared().get("regress.widget")))
+    select(ids["working"][0])
+    check("bar", "another space shown: the widget shows that one", wait(lambda: (shared().get("regress.widget") or {}).get("space") == "working", 5), str(shared().get("regress.widget")))
+    select(ids["shown"][0])
+    after = squash(places())
+    check("bar", "the bar's own widgets where they were, in order", after == was, f"{after} was {was}")
+    check("bar", "with the widget's block the look still hashes as installed", installed_ok() == (True, INSTALLED), str(installed_ok()))
+    shot("bar-widget")
+
+    write('{ "widgets": [')
+    check("bar", "a broken file: the bar says so", bar_set(BAR, ["orbit-bar.json", "not valid JSON"]), json.dumps(shared().get("orbit.bar.set")))
+    check("bar", "a broken file: the widget stays", blocks() == want, str(blocks()))
+    shot("bar-broken")
+    write({"bar": ["sidebar", "clok", "spaces"], "widgets": [{"mod": "regress-none"}, {"mod": "regress-widget", "width": 120}]})
+    check("bar", "a wrong widget name and a mod that isn't there: both said, the rest shown",
+          bar_set(["sidebar", "spaces"], ['"clok"', '"regress-none"']) and wait(lambda: blocks() == want, 5),
+          f"{json.dumps(shared().get('orbit.bar.set'))} {blocks()}")
+
+    write(widget)
+    bar_set(BAR)
+    text = open(BAR_FILE).read()
+    kept_all = lambda: os.path.isfile(BAR_FILE) and open(BAR_FILE).read() == text and open(f"{HOME}/mods/regress-widget/main.js").read() == WIDGET
+    r = subprocess.run([f"{REPO}/install.sh"], env={**os.environ, "HERDR_APP_HOME": HOME}, capture_output=True, text=True)
+    quiet(1)
+    check("bar", "install.sh again: the file and the mod's folder kept, the widget still in the bar",
+          r.returncode == 0 and kept_all() and wait(lambda: blocks() == want, 8), f"{r.returncode} {r.stderr[-200:]} {blocks()}")
+    tag = f"v{MAJOR}.{MINOR + 7}.0"
+    updater = lambda *a: subprocess.run([sys.executable, f"{HOME}/mods/orbit/update.py", *a], capture_output=True, text=True,
+                                        env={**ENV, "PYTHONDONTWRITEBYTECODE": "1"})
+    r = updater("apply", HOME, f"{ENV['HERDR_ORBIT_UPDATE_TEST_ARCHIVE']}archive/{tag}.tar.gz", tag)
+    check("bar", "update.py replaces the look", r.returncode == 0 and installed_ok() == (True, tag.lstrip("v")), f"{r.stdout} {r.stderr[-300:]} {installed_ok()}")
+    check("bar", "the update: the file and the mod's folder kept", kept_all(), "")
+    check("bar", "the update: the new copy puts the widget back in the bar", wait(lambda: blocks() == want, 15), str(blocks()))
+    r = updater("undo", HOME)
+    check("bar", "undo: the old copy back, the widget still in the bar",
+          r.returncode == 0 and wait(lambda: installed_ok() == (True, INSTALLED), 10) and kept_all() and wait(lambda: blocks() == want, 15),
+          f"{r.stdout} {installed_ok()} {blocks()}")
+
+    os.remove(BAR_FILE)
+    check("bar", "the file removed: the bar as it always was", bar_set(BAR) and wait(lambda: blocks() == [("status", None)], 8),
+          f"{json.dumps(shared().get('orbit.bar.set'))} {blocks()}")
+    quiet(1)
+
 
 def update(ids):
     newer = lambda d: f"v{MAJOR}.{MINOR + d}.0"
@@ -2266,7 +2405,7 @@ def overflow_bar(ids):
         select(ids["shown"][0])
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
 
 
 def main():
