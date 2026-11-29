@@ -7,8 +7,12 @@
 // sizes and positions unzoomed, so everything here is in window pixels and is
 // divided by the zoom when written.
 //
-// gpui clips to rectangles only, so a rounded corner is drawn as 1px rows,
-// each clipped to the curve: one picture (loaded once), a few dozen copies.
+// gpui clips to rectangles only, and a clipped picture costs the GPU as much
+// as the whole one: so the picture is drawn once per surface, in the surface's
+// rectangle, and only the glass fill over it is rounded. In a rounded corner
+// the blurred picture then reaches a few pixels past the glass, where the
+// sharp one would be; a copy per pixel row followed the curve exactly, and
+// made every frame of the window four times as dear (tools/switch-speed).
 
 import { div, image } from "gpui-kit";
 import { settings } from "herdr";
@@ -42,29 +46,9 @@ export function backdrop({ x, y, w, h, radius = 0, corners = "", fill }) {
   }
   const at = cover(picture, view);
   const r = Math.min(radius, w / 2, h / 2);
-  const round = (c) => corners.includes(c);
-  const band = (top, height, left, right) => div().absolute().left(px(left)).top(px(top))
-    .w(px(Math.max(0, w - left - right))).h(px(height)).overflow_hidden()
-    .child(image(picture.blur).absolute()
-      .left(px(at.x - x - left)).top(px(at.y - y - top)).w(px(at.width)).h(px(at.height)));
-  const inset = (i) => {
-    const d = r - i - 0.5;
-    return r - Math.sqrt(Math.max(0, r * r - d * d));
-  };
-  const rows = [];
-  const R = Math.ceil(r);
-  const topR = round("tl") || round("tr") ? R : 0;
-  const botR = round("bl") || round("br") ? R : 0;
-  for (let i = 0; i < topR; i++) {
-    const k = inset(i);
-    rows.push(band(i, 1, round("tl") ? k : 0, round("tr") ? k : 0));
-  }
-  rows.push(band(topR, h - topR - botR, 0, 0));
-  for (let i = 0; i < botR; i++) {
-    const k = inset(i);
-    rows.push(band(h - 1 - i, 1, round("bl") ? k : 0, round("br") ? k : 0));
-  }
-  return base.children(rows).child(rr(div().absolute().left(0).top(0).size_full().bg(fill), r));
+  return base.overflow_hidden()
+    .child(image(picture.blur).absolute().left(px(at.x - x)).top(px(at.y - y)).w(px(at.width)).h(px(at.height)))
+    .child(rr(div().absolute().left(0).top(0).size_full().bg(fill), r));
 }
 
 export function orbitPlace(L, where, own) {
