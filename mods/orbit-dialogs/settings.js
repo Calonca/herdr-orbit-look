@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, closeOverlay, exec, home, appHome, run, readTextFile, watchFolder, pickFolder } from "herdr";
+import { theme, props, closeOverlay, exec, appHome, run, pickFiles } from "herdr";
 import { look, ask } from "./look.js";
 
 const PRESETS = ["compact", "default", "comfortable"];
@@ -11,24 +11,7 @@ const CORNERS = ["auto", 0, 4, 8, 12];
 const GAPS = ["auto", "none", 4, 8, 12, 16];
 const OPACITIES = [["clear", 0], ["tinted", 0.5], ["solid", 1]];
 const LABEL = 124;
-const WAIT = 15 * 60 * 1000;
 const PICTURES = /\.(png|jpe?g|webp)$/i;
-
-// The file dialog, run apart from herdr-app (its exec stops a command after
-// 30 s). It writes the chosen path, or nothing when cancelled, to $1. Exit 3:
-// no dialog program here.
-const OPEN = `
-out=$1 start=$2
-run() { if command -v "$1" >/dev/null 2>&1; then "$@";
-  elif command -v flatpak-spawn >/dev/null 2>&1 && flatpak-spawn --host sh -c "command -v $1" >/dev/null 2>&1; then flatpak-spawn --host "$@";
-  else return 3; fi; }
-has() { command -v "$1" >/dev/null 2>&1 || { command -v flatpak-spawn >/dev/null 2>&1 && flatpak-spawn --host sh -c "command -v $1" >/dev/null 2>&1; }; }
-if has kdialog; then set -- kdialog --title background --getopenfilename "$start" "Pictures (*.png *.jpg *.jpeg *.webp)"
-elif has zenity; then set -- zenity --file-selection --title=background --filename="$start/" "--file-filter=Pictures | *.png *.jpg *.jpeg *.webp"
-else exit 3; fi
-rm -f "$out" "$out.part"
-( run "$@" >"$out.part" 2>/dev/null; mv "$out.part" "$out" ) </dev/null >/dev/null 2>&1 &
-`;
 
 // Copies the chosen picture into herdr-app's backgrounds/ and prints its name
 // there. A path of the host's is under /run/host from a toolbox. A KDE
@@ -50,7 +33,6 @@ export class Settings {
   init(_props, cx) {
     this.picking = false;
     this.error = null;
-    this.found = null;
     this.handle = cx.focus_handle();
     cx.timer.after(100, () => this.handle.focus());
   }
@@ -70,43 +52,22 @@ export class Settings {
   }
 
   pick(cx) {
-    if (this.picking) return;
-    this.picking = true;
-    this.error = null;
-    this.found = null;
-    cx.notify();
-    cx.spawn(async (cx) => {
-      const dir = `${appHome()}/data/orbit-settings`;
-      const out = `${dir}/picked`;
-      try {
-        await exec("mkdir", ["-p", dir]);
-        const r = await exec("sh", ["-c", OPEN, "sh", out, `${home()}/Pictures`]);
-        if (r.code === 3) {
-          const folder = await pickFolder({ prompt: "Use this folder" });
-          if (folder) {
-            const ls = await exec("ls", ["-1", folder]);
-            this.found = { folder, files: ls.stdout.split("\n").filter((f) => PICTURES.test(f)).slice(0, 24) };
-            if (!this.found.files.length) this.error = `background: no pictures in ${folder}`;
-          }
-        } else {
-          if (r.code !== 0) throw new Error(r.stderr.trim() || "couldn't open the file dialog");
-          const until = Date.now() + WAIT;
-          let chosen = null;
-          while (Date.now() < until) {
-            chosen = await readTextFile(out);
-            if (chosen !== null) break;
-            await watchFolder(dir);
-          }
-          const path = (chosen ?? "").trim();
-          if (path) await this.use(path);
-        }
-      } catch (e) {
-        this.error = `background: ${e.message ?? e}`;
-      }
-      this.picking = false;
+      if (this.picking) return;
+      this.picking = true;
+      this.error = null;
       cx.notify();
-    });
-  }
+      cx.spawn(async (cx) => {
+        try {
+          const path = (await pickFiles({ prompt: "Use this picture" }))?.[0];
+          if (path && !PICTURES.test(path)) this.error = "background: choose a png, jpg or webp picture";
+          else if (path) await this.use(path);
+        } catch (e) {
+          this.error = `background: ${e.message ?? e}`;
+        }
+        this.picking = false;
+        cx.notify();
+      });
+    }
 
   render() {
     const t = theme();
@@ -133,11 +94,6 @@ export class Settings {
       toggle("background-pick", this.picking ? "choosing…" : "background…", this.picking, (cx) => this.pick(cx)),
       toggle("background-generated", "generated", !L.picked, () => this.set({ background: null })),
     ];
-    const found = (this.found?.files ?? []).map((f, i) => toggle(`picture-${i}`, f, false, (cx) => {
-      const path = `${this.found.folder}/${f}`;
-      this.found = null;
-      cx.spawn(async (cx) => { try { await this.use(path); } catch (e) { this.error = `background: ${e.message ?? e}`; } cx.notify(); });
-    }));
     const hint = (key, what) => h_flex().gap(5).child(div().text_color(t.accent).child(key)).child(div().child(what));
 
     const popup = Boolean(props()?.overlay);
@@ -161,7 +117,6 @@ export class Settings {
         .child(line("update notices", [["on", true], ["off", false]].map(([text, v]) =>
           toggle(`updates-${text}`, text, (L.updates !== false) === v, () => this.set({ updates: v })))))
         .child(line("background", background))
-        .when(found.length > 0, (el) => el.child(line("", found)))
         .when(Boolean(this.error), (el) => el.child(div().ml(LABEL + 6).text_size(13).text_color(t.ansi1).child(this.error ?? ""))))
       .child(h_flex().px(24).py(10).gap(22).flex_none().text_size(13).text_color(t.muted)
         .child(div().flex_1().text_size(16).font_bold().text_color(t.foreground).child("Orbit look settings"))
