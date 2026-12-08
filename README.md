@@ -109,7 +109,7 @@ above). A space's colour and symbol now come from its repository, so some
 spaces change theirs once.
 
 Version 3 adds the settings, the six themes and the `ctrl-,` key. Its
-corners and gap start on "auto", the density's (16 and 14 at comfortable):
+corners and gap start on "auto", the density's (12 and 10 at default):
 the panels stand apart with rounded corners. For the look of versions 1 and 2
 (panels touching, corners of 4), pick corners 4 and gap "none". From
 version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
@@ -243,13 +243,9 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit` runs `git rev-parse` in each space's folder, so a worktree gets its
   repo's colour; `orbit-sidebar-footer` and `orbit-dialogs` (the menu) run it
   to offer the worktree items.
-- `orbit-dialogs` (the settings), only when you click "background…": runs
-  KDE's `kdialog` or, without it, GNOME's `zenity` to open a file dialog
-  (from a toolbox or a flatpak, the host's, through `flatpak-spawn --host`);
-  with neither, it opens herdr-app's folder picker and lists the pictures in
-  the folder you pick (`ls`). The picture you choose is copied (`cp`) into
-  `backgrounds/` in herdr-app's home, and the dialog's answer goes through
-  `data/orbit-settings/` there. Theme buttons run herdr-app's `app.theme`.
+- `orbit-dialogs` (the settings), only when you click "background…": opens
+  the system's file picker. The picture you choose is copied (`cp`) into
+  `backgrounds/` in herdr-app's home. Theme buttons run herdr-app's `app.theme`.
 - `orbit-add` asks herdr-app which coding agents are installed
   (`knownAgents`), and reads `orbit-windows.json` from herdr-app's home each
   time it shows: what that file lists opens or runs when you pick it (a mod,

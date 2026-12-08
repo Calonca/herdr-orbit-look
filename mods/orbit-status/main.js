@@ -92,11 +92,7 @@ export default class OrbitStatus extends View {
   }
 
   probe(key, b) {
-    if (!b || shared("orbit.probe") !== true) return;
-    const all = shared("orbit.probe.status") ?? {};
-    const was = all[key];
-    if (was && was.x === b.x && was.y === b.y && was.width === b.width) return;
-    setShared("orbit.probe.status", { ...all, [key]: { x: b.x, y: b.y, width: b.width, height: b.height } });
+    probeBox("orbit.probe.status", "width", key, b);
   }
 
   render() {
@@ -225,4 +221,14 @@ export default class OrbitStatus extends View {
       .on_mouse_up("left", (_e, cx) => { if (this.drag) set(null, cx); })
       .children(cards);
   }
+}
+
+// For the tests: where a part was drawn, kept under `name` while "orbit.probe"
+// is on. Written again only when its place or its `edge` (width or height) changed.
+function probeBox(name, edge, key, b) {
+  if (!b || shared("orbit.probe") !== true) return;
+  const all = shared(name) ?? {};
+  const was = all[key];
+  if (was && was.x === b.x && was.y === b.y && was[edge] === b[edge]) return;
+  setShared(name, { ...all, [key]: { x: b.x, y: b.y, width: b.width, height: b.height } });
 }

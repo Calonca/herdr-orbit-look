@@ -6,7 +6,6 @@ export const KEY = "orbit.sides";
 export const LEFT_TAB = "left-tab";
 export const PICK = { left: "left-pick", right: "right-pick" };
 export const FRAME = { left: "left-frame", right: "right-frame" };
-export const frameOf = (side) => FRAME[side] ?? side;
 
 export function state() {
   const s = shared(KEY) ?? {};
@@ -62,17 +61,6 @@ export function entries(space, side, st = state(), ps = panes()) {
   return out;
 }
 
-export function shownEntry(space, side, L = layout()) {
-  const list = entries(space, side);
-  const stack = find(L, side);
-  if (!stack) return null;
-  if (side === "left") {
-    if (stack.active === PICK.left) return list.find((e) => e.kind === "pick") ?? null;
-    return list.find((e) => e.kind === "tab" && e.tab.active) ?? null;
-  }
-  return list.find((e) => e.id === stack.active) ?? null;
-}
-
 export function isSplit(L = layout()) {
   const right = find(L, FRAME.right);
   return Boolean(right && !right.hidden);
@@ -83,8 +71,4 @@ export function entryLabel(e) {
   if (e.kind === "term") return state().names?.[e.id] ?? (e.tab.named ? e.tab.name : programLabel(e.pane) ?? "shell");
   if (e.kind === "mod") return e.mod.title ?? e.mod.mod;
   return "new window";
-}
-
-export function inLayout(id) {
-  return Boolean(find(layout(), id));
 }

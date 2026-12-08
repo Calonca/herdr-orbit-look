@@ -17,11 +17,7 @@ export class Stat {
   }
 
   probe(key, b) {
-    if (!b || shared("orbit.probe") !== true) return;
-    const all = shared("orbit.probe.stat") ?? {};
-    const was = all[key];
-    if (was && was.x === b.x && was.y === b.y && was.height === b.height) return;
-    setShared("orbit.probe.stat", { ...all, [key]: { x: b.x, y: b.y, width: b.width, height: b.height } });
+    probeBox("orbit.probe.stat", "height", key, b);
   }
 
   render() {
@@ -78,4 +74,14 @@ export class Stat {
         .children([pinButton(t)].filter(Boolean)))
       .children(body);
   }
+}
+
+// For the tests: where a part was drawn, kept under `name` while "orbit.probe"
+// is on. Written again only when its place or its `edge` (width or height) changed.
+function probeBox(name, edge, key, b) {
+  if (!b || shared("orbit.probe") !== true) return;
+  const all = shared(name) ?? {};
+  const was = all[key];
+  if (was && was.x === b.x && was.y === b.y && was[edge] === b[edge]) return;
+  setShared(name, { ...all, [key]: { x: b.x, y: b.y, width: b.width, height: b.height } });
 }

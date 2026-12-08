@@ -206,7 +206,7 @@ export default class Spaces extends View {
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
-    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(8).text_size(sz(12)).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(8).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     return [null, ...remote].flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const machine = this.machines.find(k => k.name === m);
@@ -215,17 +215,17 @@ export default class Spaces extends View {
       const state = machine?.state ?? "unreachable";
       const why = AWAY[state] ?? state.replace(/_/g, " ");
       const head = h_flex().id(`machine-${m ?? "local"}`).h(LINE).flex_none().px(4).gap(8).items_center().rounded(R)
-        .text_size(sz(16)).text_color(t.foreground).hover(s => s.bg(t.foreground.slice(0, 7) + "1a"))
+        .text_size(16).text_color(t.foreground).hover(s => s.bg(t.foreground.slice(0, 7) + "1a"))
         .on_click((_e, cx) => {
           folded ? this.folded.delete(m) : this.folded.add(m);
           localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
           cx.notify();
         })
-        .child(div().w(14).flex_none().text_size(sz(15)).text_color(t.muted).child(folded ? "\u25b8" : "\u25be"))
+        .child(div().w(14).flex_none().text_size(15).text_color(t.muted).child(folded ? "\u25b8" : "\u25be"))
         .child(div().flex_1().truncate().font_semibold().child(m ?? "Local"))
-        .when(!connected, el => el.child(div().flex_none().text_size(sz(15)).text_color(t.ansi1).child("! attention")));
+        .when(!connected, el => el.child(div().flex_none().text_size(15).text_color(t.ansi1).child("! attention")));
       const note = !connected && !folded
-        ? [div().pl(24).pr(8).pb(6).text_size(sz(15)).text_color(t.muted).child(why)]
+        ? [div().pl(24).pr(8).pb(6).text_size(15).text_color(t.muted).child(why)]
         : [];
       const body = folded || !connected ? [] : mine.length ? mine.map(draw) : loading(m) ? [loadingRow(m)] : [];
       return [head, ...note, ...body];
@@ -274,15 +274,15 @@ export default class Spaces extends View {
         .child(div().absolute().left(stub).top(h / 2).h(1).w(dotX - r / 2 - 2 - stub).bg(lineColor)))
       .child(symbol)
       .child(h_flex().absolute().left(dotX + GAP).right(kids > 0 ? 28 : 8).top(0).h(nested ? h : LINE).items_center()
-        .text_size(sz(nested ? 15 : 16)).text_color(on ? t.foreground : t.ansi7).when(on, (el) => el.font_bold())
+        .text_size(nested ? 15 : 16).text_color(on ? t.foreground : t.ansi7).when(on, (el) => el.font_bold())
         .child(div().min_w(0).truncate().child(w.name)))
       .when(two, (el) => el.child(h_flex().absolute().left(dotX + GAP).right(8).top(LINE - 3).h(SUB).items_center().gap(5)
-        .text_size(sz(14)).text_color(on ? t.foreground : t.muted.slice(0, 7) + "9e")
+        .text_size(14).text_color(on ? t.foreground : t.muted.slice(0, 7) + "9e")
         .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
         .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`↑${g.ahead}`)))
         .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`↓${g.behind}`)))))
       .when(kids > 0, (el) => el.child(div().id(`fold-${w.id}`).absolute().right(4).top(LINE / 2 - 10).size(20).rounded(3)
-        .flex().items_center().justify_center().text_size(sz(15)).text_color(t.accent).hover((s) => s.bg(t.foreground.slice(0, 7) + "1a"))
+        .flex().items_center().justify_center().text_size(15).text_color(t.accent).hover((s) => s.bg(t.foreground.slice(0, 7) + "1a"))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_mouse_up("left", (_e, cx) => {
           cx.stop_propagation();
@@ -334,7 +334,7 @@ export default class Spaces extends View {
     }
     if (changed) setShared("space.colors", kept);
     const at = orbitPlace(L, "sidebar-top", this.own);
-    return v_flex().id("orbit-spaces").size_full().min_h(0).relative().text_size(sz(16))
+    return v_flex().id("orbit-spaces").size_full().min_h(0).relative().text_size(16)
       .on_size_change((size, cx) => { if (size.width !== this.own?.width || size.height !== this.own?.height) { this.own = size; cx.notify(); } })
       .child(backdrop({ x: at?.x, y: at?.y, w: this.own?.width, h: this.own?.height, radius: orbitRadius(L), corners: "tl tr", fill: glass(t) }))
       .child(v_flex().flex_1().min_h(0).px(11).pt(8).pb(14).gap(1).overflow_y_scrollbar()

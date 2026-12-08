@@ -134,11 +134,11 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
 - **The gap**: the sidebar, the panes, the side panel and the status bar
   stand 14px apart and 14px from the window's edges; under the status bar,
   a 14px block (the `orbit` mod, which draws nothing).
-- **The settings change the above** (defaults: comfortable, corners and
-  gap on auto, tab rows at the bottom, the generated picture: the look
-  above). Densities:
+- **The settings change the above** (defaults: the default density, corners and
+  gap on auto, tab rows at the bottom, the generated picture; the sizes
+  above are the comfortable density's). Densities:
 
-  | | corners | gap | tab row text | status bar | terminal padding | sidebar foot | sidebar scale |
+  | | corners | gap | tab row text | status bar | terminal padding | sidebar foot | sidebar row heights |
   |---|---|---|---|---|---|---|---|
   | compact | 4 | 6 | 30 | 28 | `[2, 0]` | 67 | 0.9/1.15 |
   | default | 12 | 10 | 38 | 34 | `[4, 0]` | 75 | 1/1.15 |
@@ -234,10 +234,8 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   that pane). Each click applies at
   once: the theme (herdr-app's `app.theme`, any window), density, corners,
   gap, tab rows, the terminals' background (clear 0, tinted 0.5, solid 1:
-  `terminal_opacity`), "font, size" (opens herdr-app's settings). "background…" opens a file dialog (KDE's `kdialog`, else
-  GNOME's `zenity`; from a toolbox or flatpak the host's through
-  `flatpak-spawn --host`; with neither, herdr-app's folder picker and the
-  folder's pictures as buttons); the picture is copied into
+  `terminal_opacity`), "font, size" (opens herdr-app's settings). "background…" opens the
+  system's file picker (herdr-app's `pickFiles`); the picture is copied into
   `backgrounds/` in herdr-app's home (a KDE wallpaper package named after the
   package) and shows at once; "generated" puts the space picture back. Esc
   closes.
@@ -392,10 +390,8 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   `df -B1 --output=used,avail,size,target <home>`; files read: `/proc/stat`,
   `/proc/loadavg`, `/proc/meminfo`, `layouts/orbit.json`,
   `orbit-windows.json` (the picker's list: its entries run what they name).
-  The settings' "background…", only when clicked: `kdialog` or `zenity`
-  (maybe through `flatpak-spawn --host`), `mkdir`, `ls` (herdr's folder
-  picker's folder), `cp` into `backgrounds/`; it writes
-  `data/orbit-settings/picked`.
+  The settings' "background…", only when clicked: herdr-app's file
+  picker, then `cp` into `backgrounds/`.
 - **Art**: `scripts/space.py` renders the background (procedural, seeded),
   `scripts/blur.py` its blurred copy, `scripts/glyphs.py` the 8 symbols in
   `mods/orbit-tabs/glyphs/`. The status bar's icons and the ⠿
@@ -456,12 +452,8 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   wins: the settings' theme buttons and herdr's own settings both work, and
   the space colours follow the theme's accent. A theme opened while a dialog
   is open takes the keys: the settings view takes them back.
-- The background's file dialog runs on the person's desktop (from a
-  toolbox, the host's through `flatpak-spawn --host`), apart from herdr-app
-  (its `exec` stops a command after 30 s): the dialog writes its answer to a
-  file, which the settings wait for (`watchFolder`, up to 15 minutes).
-  herdr-app has no file picker for mods (only `pickFolder`), hence the
-  fallback. Say so in the person's terms before they click it.
+- The background's file picker is herdr-app's (`pickFiles`): it shows every
+  file, so the settings refuse one that isn't a png, jpg or webp picture.
 - A layout's background picture must be inside herdr-app's home: the chosen
   picture is copied into `backgrounds/`, never referenced where it is.
 - **Merge `keys.json`**: add its `layout:orbit` section to the person's
