@@ -50,17 +50,3 @@ export function backdrop({ x, y, w, h, radius = 0, corners = "", fill }) {
     .child(image(picture.blur).absolute().left(px(at.x - x)).top(px(at.y - y)).w(px(at.width)).h(px(at.height)))
     .child(rr(div().absolute().left(0).top(0).size_full().bg(fill), r));
 }
-
-export function orbitPlace(L, where, own) {
-  const z = zoom(), view = viewport();
-  if (!view || !own) return null;
-  const gap = Math.round((L.gap || 0) * z), status = Math.round(L.status * z), keys = Math.round(Math.max(4, L.gap || 0) * z);
-  if (where === "sidebar-top") return { x: gap, y: gap };
-  if (where === "sidebar-bottom") return { x: gap, y: view.height - keys - status - gap - own.height };
-  if (where === "status") return { x: gap, y: view.height - keys - own.height };
-  return null;
-}
-
-export function orbitRadius(L) {
-  return L.gap ? L.radius * zoom() : 0;
-}

@@ -33,8 +33,6 @@ export function tabMenuItems(target) {
   ];
 }
 
-export const ruleAfterRename = (list, i) => i === 1 && list[0]?.[1] === "orbit-rename";
-
 export function menuHeight(list, rules = 0) {
   return 10 + list.length * 31 + rules * 9;
 }

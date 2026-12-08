@@ -348,14 +348,14 @@ class RepeatedValues(unittest.TestCase):
                              "layouts/orbit.json puts it. Change them together.")
 
     def test_start_is_default(self):
-        start = J.const(J.lex_file("mods/orbit/look.js"), "START", "mods/orbit/look.js")
+        start = J.const(J.lex_file("mods/orbit-tabs/look.js"), "START", "mods/orbit-tabs/look.js")
         densities = J.const(J.lex_file(LAYOUT_JS), "DENSITIES", LAYOUT_JS)
         default = densities["default"]
         same = {k: start[k] for k in default if k in start}
         self.assertEqual(same, {k: default[k] for k in same},
                          "START in look.js (the look every mod draws with until the orbit mod shares its own) is the "
                          "default density of DENSITIES in mods/orbit/layout.js, the one the look starts with. Change them together "
-                         "(look.js in every mod: it's a shared copy).")
+                         "(look.js in the mods that draw: START is the same code in each).")
         self.assertEqual(start.get("small"), min(4, default["radius"]), "START.small is min(4, radius) (layout.js lookOf)")
 
 

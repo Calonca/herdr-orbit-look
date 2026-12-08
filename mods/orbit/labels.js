@@ -1,7 +1,5 @@
 import { panes } from "herdr";
 
-export const WIDGET = "mods/orbit-tabs/widget.svg";
-
 export function main(tab) {
   const mine = panes().filter((p) => p.tab === tab.id);
   return mine.find((p) => p.program?.agent) ?? mine[0];
@@ -10,12 +8,6 @@ export function main(tab) {
 export function label(tab) {
   if (tab.named) return tab.name;
   return programLabel(main(tab)) ?? tab.name;
-}
-
-export function mark(p) {
-  if (!p) return null;
-  if (p.mod) return { icon: WIDGET, tint: true };
-  return p.program?.icon ? { icon: p.program.icon, tint: p.program.tint } : null;
 }
 
 const PROMPT = /^[^\s@]+@[^\s:]+:/;
