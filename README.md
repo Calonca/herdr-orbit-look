@@ -109,7 +109,7 @@ above). A space's colour and symbol now come from its repository, so some
 spaces change theirs once.
 
 Version 3 adds the settings, the six themes and the `ctrl-,` key. Its
-corners and gap start on "auto", the density's (16 and 14 at comfortable):
+corners and gap start on "auto", the density's (12 and 10 at default):
 the panels stand apart with rounded corners. For the look of versions 1 and 2
 (panels touching, corners of 4), pick corners 4 and gap "none". From
 version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of

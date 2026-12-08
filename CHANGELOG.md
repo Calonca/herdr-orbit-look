@@ -5,6 +5,7 @@ them, and the look's update card shows them.
 
 ## Unreleased
 
+- **The look starts at the default density.** It started at comfortable. If you never chose a density, the corners, gaps and rows get a step smaller; choose comfortable in the settings (`ctrl-,`) to have them as before.
 - **Switching is as fast as in plain Herdr.** A tab or a space shows a frame or more sooner: the glass drew its blurred picture about 160 times a frame, and now draws it once per surface.
 - **The keys go to the view you show.** Opening a view, or showing it with its tab, the pane keys, the space switch or the closing of the one over it, gives it the keys, in both panes, if it takes them when asked (`focus` from `nextCommand()`).
 

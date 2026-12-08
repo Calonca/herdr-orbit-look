@@ -134,9 +134,9 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
 - **The gap**: the sidebar, the panes, the side panel and the status bar
   stand 14px apart and 14px from the window's edges; under the status bar,
   a 14px block (the `orbit` mod, which draws nothing).
-- **The settings change the above** (defaults: comfortable, corners and
-  gap on auto, tab rows at the bottom, the generated picture: the look
-  above). Densities:
+- **The settings change the above** (defaults: the default density, corners and
+  gap on auto, tab rows at the bottom, the generated picture; the sizes
+  above are the comfortable density's). Densities:
 
   | | corners | gap | tab row text | status bar | terminal padding | sidebar foot | sidebar scale |
   |---|---|---|---|---|---|---|---|

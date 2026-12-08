@@ -347,16 +347,16 @@ class RepeatedValues(unittest.TestCase):
                              "orbit-edge draws a pane's corners REACH above where its corners block's padding in "
                              "layouts/orbit.json puts it. Change them together.")
 
-    def test_start_is_comfortable(self):
+    def test_start_is_default(self):
         start = J.const(J.lex_file("mods/orbit/look.js"), "START", "mods/orbit/look.js")
         densities = J.const(J.lex_file(LAYOUT_JS), "DENSITIES", LAYOUT_JS)
-        comfortable = densities["comfortable"]
-        same = {k: start[k] for k in comfortable if k in start}
-        self.assertEqual(same, {k: comfortable[k] for k in same},
+        default = densities["default"]
+        same = {k: start[k] for k in default if k in start}
+        self.assertEqual(same, {k: default[k] for k in same},
                          "START in look.js (the look every mod draws with until the orbit mod shares its own) is the "
-                         "comfortable density of DENSITIES in mods/orbit/layout.js, the default. Change them together "
+                         "default density of DENSITIES in mods/orbit/layout.js, the one the look starts with. Change them together "
                          "(look.js in every mod: it's a shared copy).")
-        self.assertEqual(start.get("small"), min(4, comfortable["radius"]), "START.small is min(4, radius) (layout.js lookOf)")
+        self.assertEqual(start.get("small"), min(4, default["radius"]), "START.small is min(4, radius) (layout.js lookOf)")
 
 
 # ---------------------------------------------------------------- commands

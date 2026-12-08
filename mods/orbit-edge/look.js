@@ -5,7 +5,7 @@ export const LINE = 2;
 
 export const GENERATED = { image: "mods/orbit/backgrounds/space.png", blur: "mods/orbit/backgrounds/space-blur.png", width: 2560, height: 1600 };
 
-const START = { radius: 16, gap: 14, header: 46, status: 40, footer: 86, scale: 1, small: 4, top: false, background: GENERATED };
+const START = { radius: 12, gap: 10, header: 38, status: 34, footer: 75, scale: 1 / 1.15, small: 4, top: false, background: GENERATED };
 
 export const PANEL_MIN = 280;
 export const PANEL_DRAG_MIN = 24;

@@ -5,7 +5,7 @@ import { glass, find, LINE, PANEL_DRAG_MIN, GENERATED } from "./look.js";
 export const LAYOUT = "orbit";
 export const KEY = "orbit.settings";
 
-export const DEFAULTS = { density: "comfortable", rounding: null, gap: null, tabs: "bottom", background: null, notify: "all", updates: true, opacity: 0, views: null };
+export const DEFAULTS = { density: "default", rounding: null, gap: null, tabs: "bottom", background: null, notify: "all", updates: true, opacity: 0, views: null };
 
 export const DENSITIES = {
   compact: { radius: 4, gap: 6, header: 30, status: 28, padding: [2, 0], footer: 67, scale: 0.9 / 1.15 },
@@ -167,7 +167,7 @@ export async function addPanelView(cx, view) {
 }
 
 export function lookOf(s = settings()) {
-  const d = DENSITIES[s.density] ?? DENSITIES.comfortable;
+  const d = DENSITIES[s.density] ?? DENSITIES.default;
   const radius = s.rounding ?? d.radius;
   const background = s.background ? { image: s.background, blur: null } : GENERATED;
   const opacity = typeof s.opacity === "number" ? Math.min(1, Math.max(0, s.opacity)) : 0;
