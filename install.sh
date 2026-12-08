@@ -15,6 +15,14 @@ fi
 
 repo=$(cd "$(dirname "$0")" && pwd)
 home=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
+
+if [[ ${1:-} != --remove ]]; then
+  have=$("${HERDR_APP_BIN:-herdr-app}" --version 2>/dev/null | awk '{print $NF}' || true)
+  if [[ -n $have && $(printf '%s\n' 0.1.20 "$have" | sort -V | head -n1) != 0.1.20 ]]; then
+    echo "the orbit look needs herdr-app 0.1.20 or later (this is $have): update herdr-app first" >&2
+    exit 1
+  fi
+fi
 manifest=$home/.herdr-orbit-manifest
 backup=$home/backup-herdr-orbit-$(date +%Y%m%d-%H%M%S)
 mkdir -p "$home"

@@ -44,7 +44,7 @@ export default class OrbitSidebarFooter extends View {
           cx.spawn(async () => {
             const away = machines().filter((m) => m.name && m.layout === "ready").length;
             const git = space ? await checkout(space) : null;
-            const n = 4 + away + (space ? 2 : 0) + 1 + (git ? 2 : 0) + (git === "linked" ? 1 : 0);
+            const n = 5 + (L.picked ? 1 : 0) + away + (space ? 2 : 0) + 1 + (git ? 2 : 0) + (git === "linked" ? 1 : 0);
             const height = 10 + n * 31 + 2 * 9, width = 230;
             const b = this.menuAt, z = zoom();
             const at = b ? { x: Math.max(0, b.x), y: Math.max(0, b.y - height * z - 6 * z) } : undefined;

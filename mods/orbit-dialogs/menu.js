@@ -6,7 +6,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, openOverlay, theme, keys, spaces, panes, exec, updates, machines, shared, setShared } from "herdr";
 import { tabMenuItems, ruleAfterRename } from "./tabmenu.js";
-import { ask } from "./look.js";
+import { ask, look } from "./look.js";
 
 function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
@@ -41,6 +41,8 @@ export function items(p, git) {
     return [
       ["Search", "mod.open", { name: "picker" }, "search"],
       ["Settings", "app.settings", {}, "settings"],
+      ["Background picture…", "orbit-background", { pick: true }, "monitor"],
+      ...(look().picked ? [["Generated background", "orbit-background", {}, "monitor"]] : []),
       ["Add machine", "mod.open", { name: "machine-add" }, "server"],
       ["New space", "space.new", {}],
       ...away.map((m) => [`New space on ${m}`, "space.new", { machine: m }]),
@@ -98,6 +100,7 @@ export class Menu {
       setShared("orbit.pinned", it[2].pin ? [...rest, it[2].id] : rest);
     } else if (it[1] === "orbit-close-view") ask("view-close", { id: it[2].id });
     else if (it[1] === "worktree") openOverlay({ mod: "worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    else if (it[1] === "orbit-background") it[2].pick ? run("orbit.background") : ask("background", { picture: null });
     else run(it[1], it[2]);
   }
 

@@ -1,23 +1,20 @@
 import { View, div } from "gpui-kit";
-import { spaces, run, shared, setShared, nextCommand, openOverlay, watchFolder, appHome, theme, layout, focused, panes, readTextFile } from "herdr";
+import { spaces, run, shared, setShared, nextCommand, openOverlay, watchFolder, appHome, theme, layout, focused, panes, readTextFile, notify } from "herdr";
 import { state, leftTabs, rightEntries, entries, shownEntry, LEFT_TAB, FRAME } from "./sides.js";
 import { save, show, showRight, giveKeys, close, closeAsked, cancelAsk, newTerminal, newMod, openPending, dropPending, move, toggleSplit, toggleSidePanel, renameEntry, dropTab } from "./actions.js";
-import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share } from "./layout.js";
+import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share, migrateOldSettings, lookOf } from "./layout.js";
+import { pickBackground } from "./background.js";
 import { find } from "./look.js";
 import { follow } from "./split.js";
 import { lookUpRepos, publish } from "./identity.js";
 import { Updates } from "./updates.js";
 
-export const SETTINGS_TITLE = "Orbit look settings";
-export async function openSettings(cx) {
-  const space = spaces().find((s) => s.active);
-  if (!space) return;
-  const had = state().mods.find((m) => m.space === space.id && m.mod === "orbit-dialogs" && m.props?.dialog === "settings");
-  if (had) { showRight(space, had.id); return; }
-  await newMod(cx, space, "right", SETTINGS_TITLE, "orbit-dialogs", { dialog: "settings" });
-}
-
 const RECENT = "orbit.recent";
+
+function closeOldSettingsTabs() {
+  const mods = state().mods.filter((m) => !(m.mod === "orbit-dialogs" && m.props?.dialog === "settings"));
+  if (mods.length !== state().mods.length) save({ mods });
+}
 
 const OLD_THEMES = { orbit: "tokyo-night", ...Object.fromEntries(["catppuccin-mocha", "everforest", "gruvbox-dark",
   "kanagawa", "nord", "rose-pine"].map((t) => [`orbit-${t}`, t])) };
@@ -48,6 +45,7 @@ export default class Orbit extends View {
     // once this block is gone (another layout shown), and without one they
     // would spin on.
     cx.spawn(async (cx) => {
+      try { await migrateOldSettings(); closeOldSettingsTabs(); } catch (e) { console.log(`orbit: ${e}`); }
       for (;;) {
         await cx.sleep(1);
         try { await apply(undefined, true); } catch (e) { console.log(`orbit: ${e}`); }
@@ -189,7 +187,9 @@ export default class Orbit extends View {
     } else if (name === "switcher") {
       openOverlay({ mod: "orbit-dialogs", kind: "dialog", frame: "none", width: 560, props: { dialog: "switcher" } });
     } else if (name === "settings") {
-      await openSettings(cx);
+      run("app.settings", { section: "look" });
+    } else if (name === "background") {
+      try { await pickBackground(); } catch (e) { notify({ title: "Background", body: `${e.message ?? e}`, level: "error" }); }
     } else if (name === "add") {
       openOverlay({ mod: "orbit-add", kind: "dialog", frame: "none", width: 640, height: 480, props: { space: active?.id } });
     }
@@ -253,7 +253,7 @@ export default class Orbit extends View {
       case "view-rename": return renamePanelView(a.id, a.name);
       case "tab-drop": return a.side === "panel" ? movePanelView(a.id, a.before) : dropTab(cx, space, a.side, entry(), a.to, a.before ?? null);
       case "view-add": return addPanelView(cx, { title: a.title, mod: a.mod, props: a.props ?? null });
-      case "settings": return apply(Object.fromEntries(Object.entries(a).filter(([k]) => ["density", "rounding", "gap", "tabs", "background", "notify", "updates", "opacity"].includes(k))));
+      case "background": return apply({ background: typeof a.picture === "string" ? a.picture : null });
     }
   }
 
@@ -277,7 +277,7 @@ export default class Orbit extends View {
   }
 
   render(cx) {
-    const surface = theme().surface;
+    const surface = `${theme().surface} ${lookOf().top}`;
     const active = spaces().find((s) => s.active);
     const changed = this.surface !== undefined && this.surface !== surface;
     this.surface = surface;

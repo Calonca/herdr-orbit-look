@@ -30,6 +30,7 @@ LAYOUT_JS = "mods/orbit/layout.js"
 # given. A new one fails the test until it's read and added here.
 SHAPE_CALLS = {
     "lookOf": "the look from the settings",
+    "options": "the layout's options (herdr's layoutOptions)",
     "glass": "a colour",
     "find": "a block of the layout by id (reads)",
     "spaces": "herdr's spaces",
@@ -238,6 +239,11 @@ NOT_SHAPE = {
     ("left", "active"): "the orbit mod picks the left stack's child with layout.select (main.js, actions.js), not in shape(); "
                         "left out in case Herdr saves the pick in the file (AGENTS.md says picks go to layouts/.state/)",
 }
+OPTION_SET = "set by the layout's options; written by orbit mods up to 0.6.0 (an update can race the old one)"
+NOT_SHAPE.update({w: OPTION_SET for w in [
+    ("root", "padding"), ("root", "terminal_opacity"), ("root", "terminal_padding"), ("body", "gap"), ("body", "padding"),
+    ("work", "gap"), ("orbit", "size"), ("status", "size"), ("sidebar-footer", "size"), ("sidebar", "radius"),
+    *[(f"{f}/*{s}", "size") for f in ("left-frame", "right-frame", "panel") for s in ("-cap", "-tabs")]]})
 
 
 class LayoutWrites(unittest.TestCase):
@@ -357,6 +363,70 @@ class RepeatedValues(unittest.TestCase):
                          "default density of DENSITIES in mods/orbit/layout.js, the one the look starts with. Change them together "
                          "(look.js in the mods that draw: START is the same code in each).")
         self.assertEqual(start.get("small"), min(4, default["radius"]), "START.small is min(4, radius) (layout.js lookOf)")
+
+
+def gap_patch(g):
+    out = {"root": {"padding": [0, g] if g else None}, "body": {"gap": g or None, "padding": [g, 0] if g else None},
+           "work": {"gap": g or None}, "orbit": {"size": {"px": max(4, g)}}}
+    if not g:
+        out["sidebar"] = {"radius": None}
+    return out
+
+
+class Options(unittest.TestCase):
+    def setUp(self):
+        self.options = json.loads(read("layouts/orbit.json"))["options"]
+        self.densities = J.const(J.lex_file(LAYOUT_JS), "DENSITIES", LAYOUT_JS)
+        self.line = J.const(J.lex_file("mods/orbit/look.js"), "LINE", "mods/orbit/look.js")
+
+    def test_densities(self):
+        o = self.options["density"]
+        self.assertEqual([c["value"] for c in o["choices"]], list(self.densities),
+                         "The density option's choices are DENSITIES' names, in order (mods/orbit/layout.js)")
+        for name, d in self.densities.items():
+            want = gap_patch(d["gap"])
+            want["root"]["terminal_padding"] = d["padding"]
+            want.update({"status": {"size": {"px": d["status"]}}, "sidebar-footer": {"size": {"px": d["footer"]}},
+                         "sidebar": {"radius": d["radius"]}})
+            for p in ("left", "right", "panel"):
+                want[f"{p}-tabs"] = {"size": {"px": d["header"] + self.line}}
+            self.assertEqual(o["set"][name], want,
+                             f"The {name} density in layouts/orbit.json (options.density.set) and in DENSITIES in "
+                             "mods/orbit/layout.js differ: the mods would draw for other sizes than Herdr lays out. "
+                             "Change them together.")
+
+    def test_gap_and_corners(self):
+        gap = self.options["gap"]
+        for c in gap["choices"]:
+            v = c["value"]
+            if v == "auto":
+                self.assertNotIn(v, gap["set"], "gap auto sets nothing: the density's gap stays")
+            else:
+                self.assertEqual(gap["set"][v], gap_patch(0 if v == "none" else int(v)), f"gap {v}")
+        corners = self.options["corners"]
+        for c in corners["choices"]:
+            v = c["value"]
+            if v == "auto":
+                self.assertNotIn(v, corners["set"], "corners auto sets nothing: the density's radius stays")
+            else:
+                self.assertEqual(corners["set"][v], {"sidebar": {"radius": int(v)}}, f"corners {v}")
+        order = list(self.options)
+        self.assertLess(order.index("density"), order.index("corners"), "density first: corners and gap win over it")
+        self.assertLess(order.index("corners"), order.index("gap"), "gap after corners: no gap squares the sidebar")
+
+    def test_file_is_the_default(self):
+        """A Herdr that ignores `set` lays the file out as it is: the default
+        density's sizes, as the mods draw them then."""
+        layout = json.loads(read("layouts/orbit.json"))
+        nodes, walk = {}, [layout]
+        while walk:
+            n = walk.pop()
+            nodes[n["id"]] = n
+            walk += n.get("children", [])
+        default = self.options["density"]["default"]
+        for nid, fields in self.options["density"]["set"][default].items():
+            for k, v in fields.items():
+                self.assertEqual(nodes[nid].get(k), v, f"layouts/orbit.json {nid}.{k} isn't the default density's")
 
 
 # ---------------------------------------------------------------- commands

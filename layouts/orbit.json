@@ -14,6 +14,464 @@
     0
   ],
   "terminal_opacity": 0,
+  "options": {
+    "density": {
+      "kind": "choice",
+      "label": "Density",
+      "description": "How much room the panels, tab rows and status bar take.",
+      "default": "default",
+      "choices": [
+        {
+          "value": "compact",
+          "label": "Compact"
+        },
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "comfortable",
+          "label": "Comfortable"
+        }
+      ],
+      "set": {
+        "compact": {
+          "root": {
+            "padding": [
+              0,
+              6
+            ],
+            "terminal_padding": [
+              2,
+              0
+            ]
+          },
+          "body": {
+            "gap": 6,
+            "padding": [
+              6,
+              0
+            ]
+          },
+          "work": {
+            "gap": 6
+          },
+          "orbit": {
+            "size": {
+              "px": 6
+            }
+          },
+          "status": {
+            "size": {
+              "px": 28
+            }
+          },
+          "sidebar-footer": {
+            "size": {
+              "px": 67
+            }
+          },
+          "sidebar": {
+            "radius": 4
+          },
+          "left-tabs": {
+            "size": {
+              "px": 32
+            }
+          },
+          "right-tabs": {
+            "size": {
+              "px": 32
+            }
+          },
+          "panel-tabs": {
+            "size": {
+              "px": 32
+            }
+          }
+        },
+        "default": {
+          "root": {
+            "padding": [
+              0,
+              10
+            ],
+            "terminal_padding": [
+              4,
+              0
+            ]
+          },
+          "body": {
+            "gap": 10,
+            "padding": [
+              10,
+              0
+            ]
+          },
+          "work": {
+            "gap": 10
+          },
+          "orbit": {
+            "size": {
+              "px": 10
+            }
+          },
+          "status": {
+            "size": {
+              "px": 34
+            }
+          },
+          "sidebar-footer": {
+            "size": {
+              "px": 75
+            }
+          },
+          "sidebar": {
+            "radius": 12
+          },
+          "left-tabs": {
+            "size": {
+              "px": 40
+            }
+          },
+          "right-tabs": {
+            "size": {
+              "px": 40
+            }
+          },
+          "panel-tabs": {
+            "size": {
+              "px": 40
+            }
+          }
+        },
+        "comfortable": {
+          "root": {
+            "padding": [
+              0,
+              14
+            ],
+            "terminal_padding": [
+              8,
+              0
+            ]
+          },
+          "body": {
+            "gap": 14,
+            "padding": [
+              14,
+              0
+            ]
+          },
+          "work": {
+            "gap": 14
+          },
+          "orbit": {
+            "size": {
+              "px": 14
+            }
+          },
+          "status": {
+            "size": {
+              "px": 40
+            }
+          },
+          "sidebar-footer": {
+            "size": {
+              "px": 86
+            }
+          },
+          "sidebar": {
+            "radius": 16
+          },
+          "left-tabs": {
+            "size": {
+              "px": 48
+            }
+          },
+          "right-tabs": {
+            "size": {
+              "px": 48
+            }
+          },
+          "panel-tabs": {
+            "size": {
+              "px": 48
+            }
+          }
+        }
+      }
+    },
+    "corners": {
+      "kind": "choice",
+      "label": "Corners",
+      "description": "How round the panels are. Auto: the density's.",
+      "default": "auto",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "0",
+          "label": "0"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        }
+      ],
+      "set": {
+        "0": {
+          "sidebar": {
+            "radius": 0
+          }
+        },
+        "4": {
+          "sidebar": {
+            "radius": 4
+          }
+        },
+        "8": {
+          "sidebar": {
+            "radius": 8
+          }
+        },
+        "12": {
+          "sidebar": {
+            "radius": 12
+          }
+        }
+      }
+    },
+    "gap": {
+      "kind": "choice",
+      "label": "Gap",
+      "description": "The space between the panels. Auto: the density's.",
+      "default": "auto",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        },
+        {
+          "value": "16",
+          "label": "16"
+        }
+      ],
+      "set": {
+        "none": {
+          "root": {
+            "padding": null
+          },
+          "body": {
+            "gap": null,
+            "padding": null
+          },
+          "work": {
+            "gap": null
+          },
+          "orbit": {
+            "size": {
+              "px": 4
+            }
+          },
+          "sidebar": {
+            "radius": null
+          }
+        },
+        "4": {
+          "root": {
+            "padding": [
+              0,
+              4
+            ]
+          },
+          "body": {
+            "gap": 4,
+            "padding": [
+              4,
+              0
+            ]
+          },
+          "work": {
+            "gap": 4
+          },
+          "orbit": {
+            "size": {
+              "px": 4
+            }
+          }
+        },
+        "8": {
+          "root": {
+            "padding": [
+              0,
+              8
+            ]
+          },
+          "body": {
+            "gap": 8,
+            "padding": [
+              8,
+              0
+            ]
+          },
+          "work": {
+            "gap": 8
+          },
+          "orbit": {
+            "size": {
+              "px": 8
+            }
+          }
+        },
+        "12": {
+          "root": {
+            "padding": [
+              0,
+              12
+            ]
+          },
+          "body": {
+            "gap": 12,
+            "padding": [
+              12,
+              0
+            ]
+          },
+          "work": {
+            "gap": 12
+          },
+          "orbit": {
+            "size": {
+              "px": 12
+            }
+          }
+        },
+        "16": {
+          "root": {
+            "padding": [
+              0,
+              16
+            ]
+          },
+          "body": {
+            "gap": 16,
+            "padding": [
+              16,
+              0
+            ]
+          },
+          "work": {
+            "gap": 16
+          },
+          "orbit": {
+            "size": {
+              "px": 16
+            }
+          }
+        }
+      }
+    },
+    "terminal": {
+      "kind": "choice",
+      "label": "Terminal background",
+      "description": "Clear: the glass shows through the terminals.",
+      "default": "clear",
+      "choices": [
+        {
+          "value": "clear",
+          "label": "Clear"
+        },
+        {
+          "value": "tinted",
+          "label": "Tinted"
+        },
+        {
+          "value": "solid",
+          "label": "Solid"
+        }
+      ],
+      "set": {
+        "clear": {
+          "root": {
+            "terminal_opacity": 0
+          }
+        },
+        "tinted": {
+          "root": {
+            "terminal_opacity": 0.5
+          }
+        },
+        "solid": {
+          "root": {
+            "terminal_opacity": 1
+          }
+        }
+      }
+    },
+    "tabs": {
+      "kind": "choice",
+      "label": "Tab rows",
+      "default": "bottom",
+      "choices": [
+        {
+          "value": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "value": "top",
+          "label": "Top"
+        }
+      ]
+    },
+    "notifications": {
+      "kind": "choice",
+      "label": "Notifications",
+      "default": "all",
+      "choices": [
+        {
+          "value": "all",
+          "label": "All"
+        },
+        {
+          "value": "errors",
+          "label": "Errors only"
+        }
+      ]
+    },
+    "update_notices": {
+      "kind": "switch",
+      "label": "Look update notices",
+      "description": "Say when a new version of the Orbit look is out.",
+      "default": true
+    }
+  },
   "children": [
     {
       "id": "body",

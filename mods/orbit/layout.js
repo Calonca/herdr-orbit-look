@@ -1,11 +1,13 @@
 import { shared, setShared, theme, appHome, readTextFile, writeTextFile, layout, run, panes, spaces, settings as appSettings } from "herdr";
+import * as herdr from "herdr";
 import { state as sidesState, termChild, PICK } from "./sides.js";
 import { glass, find, LINE, PANEL_DRAG_MIN, GENERATED } from "./look.js";
+import { OLD_SETTING_KEYS, asOptions, mergeOptions } from "./carry.js";
 
 export const LAYOUT = "orbit";
 export const KEY = "orbit.settings";
 
-export const DEFAULTS = { density: "default", rounding: null, gap: null, tabs: "bottom", background: null, notify: "all", updates: true, opacity: 0, views: null };
+export const DEFAULTS = { background: null, views: null };
 
 export const DENSITIES = {
   compact: { radius: 4, gap: 6, header: 30, status: 28, padding: [2, 0], footer: 67, scale: 0.9 / 1.15 },
@@ -17,6 +19,36 @@ export function settings() {
   return { ...DEFAULTS, ...(shared(KEY) ?? {}) };
 }
 
+
+export function options() {
+  return herdr.layoutOptions?.() ?? {};
+}
+
+const OPACITY = { clear: 0, tinted: 0.5, solid: 1 };
+
+export async function setOptions(values, keepChosen = false) {
+  const path = `${appHome()}/settings.json`;
+  for (let tries = 0; ; tries++) {
+    const text = await readTextFile(path);
+    const next = mergeOptions(text, LAYOUT, values, keepChosen);
+    if (!next) return;
+    try {
+      await writeTextFile(path, next, text ?? null);
+      return;
+    } catch (e) {
+      if (tries) throw e;
+    }
+  }
+}
+
+export async function migrateOldSettings() {
+  const old = shared(KEY);
+  if (!old || !herdr.layoutOptions) return;
+  const kept = Object.fromEntries(Object.entries(old).filter(([k]) => k in DEFAULTS));
+  if (Object.keys(kept).length === Object.keys(old).length) return;
+  if (OLD_SETTING_KEYS.some((k) => k in old)) await setOptions(asOptions(old), true);
+  setShared(KEY, kept);
+}
 const STARTING = [{ title: "files", mod: "files", props: null }, { title: "changes", mod: "changes", props: null }];
 export function panelViews(s = settings()) {
   return Array.isArray(s.views) ? s.views.filter((v) => v?.mod) : STARTING;
@@ -29,40 +61,20 @@ export function viewId(v) {
 }
 
 export function shape(root, s, colors) {
-  const L = lookOf(s);
-  const { radius, gap, top } = L;
+  const L = lookOf(options(), s);
   const glassy = glass(colors);
   root.background = { image: L.background.image, fit: "cover" };
-  root.terminal_padding = L.padding;
-  root.terminal_opacity = L.opacity;
-  const put = (node, key, value) => { if (!node) return; if (value) node[key] = value; else delete node[key]; };
-  put(root, "padding", gap ? [0, gap] : null);
-  const row = find(root, "body");
-  put(row, "gap", gap);
-  put(row, "padding", gap ? [gap, 0] : null);
-  put(find(root, "work"), "gap", gap);
-  const block = find(root, "orbit");
-  if (block) block.size = { px: Math.max(4, gap) };
-  const status = find(root, "status");
-  if (status) status.size = { px: L.status };
-  const footer = find(root, "sidebar-footer");
-  if (footer) footer.size = { px: L.footer };
   for (const id of ["left-frame", "right-frame", "panel"]) {
     const frame = find(root, id);
     const kids = frame?.children ?? [];
     const cap = kids.find((c) => c.id.endsWith("-cap")), mid = kids.find((c) => c.id.endsWith("-mid")), row = kids.find((c) => c.id.endsWith("-tabs"));
     const corners = kids.find((c) => c.id.endsWith("-corners"));
     if (!cap || !mid || !row || !corners) continue;
-    cap.size = { px: LINE };
-    row.size = { px: L.header + LINE };
-    frame.children = [...(top ? [row, corners, mid, cap] : [cap, corners, mid, row]), ...kids.filter((c) => c !== cap && c !== mid && c !== row && c !== corners)];
+    frame.children = [...(L.top ? [row, corners, mid, cap] : [cap, corners, mid, row]), ...kids.filter((c) => c !== cap && c !== mid && c !== row && c !== corners)];
   }
   const space = spaces().find((x) => x.active);
   const sidebar = find(root, "sidebar");
-  if (sidebar) {
-    sidebar.background = glassy;
-    put(sidebar, "radius", gap ? radius : null);
-  }
+  if (sidebar) sidebar.background = glassy;
   const sidePanel = find(root, "panel");
   if (sidePanel) sidePanel.min = PANEL_DRAG_MIN;
   for (const [stack, pane] of [["left", "left"], ["right", "right"], ["panel-body", "panel"]]) {
@@ -166,13 +178,13 @@ export async function addPanelView(cx, view) {
   run("layout.show", { id: "panel" });
 }
 
-export function lookOf(s = settings()) {
-  const d = DENSITIES[s.density] ?? DENSITIES.default;
-  const radius = s.rounding ?? d.radius;
+export function lookOf(o = options(), s = settings()) {
+  const d = DENSITIES[o.density] ?? DENSITIES.default;
+  const number = (v) => (/^\d+$/.test(v ?? "") ? Number(v) : null);
+  const radius = number(o.corners) ?? d.radius;
+  const gap = o.gap === "none" ? 0 : number(o.gap) ?? d.gap;
   const background = s.background ? { image: s.background, blur: null } : GENERATED;
-  const opacity = typeof s.opacity === "number" ? Math.min(1, Math.max(0, s.opacity)) : 0;
-  return { ...d, radius, gap: s.gap ?? d.gap, small: Math.min(4, radius), top: s.tabs === "top", background, opacity,
-    density: s.density, rounding: s.rounding, gapSet: s.gap, tabs: s.tabs, picked: s.background, notify: s.notify, updates: s.updates !== false };
+  return { ...d, radius, gap, small: Math.min(4, radius), top: o.tabs === "top", background, opacity: OPACITY[o.terminal] ?? 0, picked: s.background };
 }
 
 const PLACED = ["left-tabs", "right-tabs", "panel-tabs"];
@@ -186,10 +198,26 @@ function viewport() {
 export function share() {
   const put = (key, value) => { if (JSON.stringify(shared(key)) !== JSON.stringify(value)) setShared(key, value); };
   put("orbit.look", lookOf());
-  const L = layout();
+  const L = withOptions(layout());
   put("orbit.places", Object.fromEntries(PLACED.map((id) => [id, blockPlace(L, id)]).filter(([, at]) => at)));
 }
 
+
+// Herdr's layout() leaves the selected options' `set` patches out.
+export function withOptions(L) {
+  const chosen = options();
+  const patches = Object.entries(L?.options ?? {}).map(([key, o]) => {
+    const v = chosen[key];
+    return o?.set?.[typeof v === "boolean" ? (v ? "on" : "off") : v];
+  }).filter(Boolean);
+  if (!patches.length) return L;
+  const walk = (node) => {
+    let out = node;
+    for (const p of patches) if (p[node.id]) out = { ...out, ...p[node.id] };
+    return out.children ? { ...out, children: out.children.map(walk) } : out;
+  };
+  return walk(L);
+}
 export function blockPlace(L, id) {
   const view = viewport();
   if (!view || !L) return null;

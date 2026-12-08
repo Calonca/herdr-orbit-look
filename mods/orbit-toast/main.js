@@ -1,10 +1,11 @@
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, run, theme, shared, setShared } from "herdr";
+import * as herdr from "herdr";
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
-const hidden = (p) => shared("orbit.settings")?.notify === "errors" && p?.level !== "error";
+const hidden = (p) => herdr.layoutOptions?.().notifications === "errors" && p?.level !== "error";
 
 const TOASTS = "orbit.toasts";
 function listed(id, on) {

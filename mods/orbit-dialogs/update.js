@@ -41,7 +41,7 @@ export class Update {
         primary("orbit-update-go", "update",
           `Download Orbit ${version} and replace the look's mods, layout and themes with it. Your settings and your own files stay, and the copy you have now is kept, so you can undo it.`,
           () => ask("update-apply", { tag: p.tag })),
-        quiet("orbit-update-stop", "stop notifications", "No more update checks or cards. Turn them on again in Orbit look settings.",
+        quiet("orbit-update-stop", "stop notifications", "No more update checks or cards. Turn them on again in Herdr's Settings > Look.",
           () => this.close("update-stop")),
       ];
     } else if (mode === "working") {

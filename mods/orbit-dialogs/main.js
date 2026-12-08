@@ -4,11 +4,10 @@ import { Menu } from "./menu.js";
 import { Confirm } from "./confirm.js";
 import { NewTab } from "./new-tab.js";
 import { Switcher } from "./switcher.js";
-import { Settings } from "./settings.js";
 import { Stat } from "./stat.js";
 import { Update } from "./update.js";
 
-const DIALOGS = { menu: Menu, confirm: Confirm, "new-tab": NewTab, switcher: Switcher, settings: Settings, stat: Stat, update: Update };
+const DIALOGS = { menu: Menu, confirm: Confirm, "new-tab": NewTab, switcher: Switcher, stat: Stat, update: Update };
 
 export default class OrbitDialogs extends View {
   init(p, cx) {
