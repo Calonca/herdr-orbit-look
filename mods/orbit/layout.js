@@ -178,7 +178,10 @@ export function lookOf(s = settings()) {
 const PLACED = ["left-tabs", "right-tabs", "panel-tabs"];
 
 const zoom = () => appSettings()?.zoom || 1;
-const viewport = () => { const v = globalThis.window?.viewport_size?.(); return v?.width ? v : null; };
+function viewport() {
+  const size = globalThis.window?.viewport_size?.();
+  return size?.width ? size : null;
+}
 
 export function share() {
   const put = (key, value) => { if (JSON.stringify(shared(key)) !== JSON.stringify(value)) setShared(key, value); };

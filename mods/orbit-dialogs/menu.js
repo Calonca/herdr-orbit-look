@@ -8,9 +8,9 @@ import { run, props, closeOverlay, openOverlay, theme, keys, spaces, panes, exec
 import { tabMenuItems, ruleAfterRename } from "./tabmenu.js";
 import { ask } from "./look.js";
 
-function place(s) {
+function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
-  return panes().find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
+  return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 
 async function checkout(folder, on) {
@@ -80,7 +80,7 @@ export class Menu {
     this.handle.focus();
     const p = props();
     const space = p?.tab === "sidebar" ? targetSpace(p) : null;
-    const folder = space && place(space);
+    const folder = space && place(space, panes());
     if (folder)
       cx.spawn(async (cx) => {
         this.git = await checkout(folder, space.machine).catch(() => null);
