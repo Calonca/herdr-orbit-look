@@ -367,7 +367,8 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
     writes the choices an older version kept in `"orbit.settings"` (`density`,
     `rounding`, `gap`, `tabs`, `notify`, `updates`, `opacity`) into
     `settings.json`, unless chosen there already, takes them out of
-    `"orbit.settings"`, and closes the old settings tab.
+    `"orbit.settings"` with what older versions left there (`theme`,
+    `ui_font`, `panel`: nothing reads them), and closes the old settings tab.
   - Only in `orbit`: `actions.js` (show, new, close, move, split, rename,
     reorder, the panel toggle), `layout.js` (the layout writer, the panel's
     views in shared `"orbit.settings".views`, the look and the tab rows'

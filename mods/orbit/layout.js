@@ -43,9 +43,11 @@ export async function setOptions(values, keepChosen = false) {
 
 export async function migrateOldSettings() {
   const old = shared(KEY);
-  if (!old || !OLD_SETTING_KEYS.some((k) => k in old) || !herdr.layoutOptions) return;
-  await setOptions(asOptions(old), true);
-  setShared(KEY, Object.fromEntries(Object.entries(old).filter(([k]) => !OLD_SETTING_KEYS.includes(k))));
+  if (!old || !herdr.layoutOptions) return;
+  const kept = Object.fromEntries(Object.entries(old).filter(([k]) => k in DEFAULTS));
+  if (Object.keys(kept).length === Object.keys(old).length) return;
+  if (OLD_SETTING_KEYS.some((k) => k in old)) await setOptions(asOptions(old), true);
+  setShared(KEY, kept);
 }
 const STARTING = [{ title: "files", mod: "files", props: null }, { title: "changes", mod: "changes", props: null }];
 export function panelViews(s = settings()) {
