@@ -1414,14 +1414,17 @@ def tabdrag(ids):
         drop()
         check("tabdrag", "dropped on the sidebar: nothing changed", same() and dragging() is None and overlays() == [], str(rows()))
         # The window fills the screen: smaller, so the pointer can leave it.
-        resize_window(W - 120, H)
-        small = rows()["left"]
-        hold(at_tab(small, small["tabs"][2]), (W - 150, 300), (W - 40, 300))
-        wait(lambda: dragging() is None and overlays() == [], 6)
-        check("tabdrag", "outside the window: it goes back", dragging() is None and overlays() == [], f"{dragging()} {overlays()}")
-        drop()
-        check("tabdrag", "outside the window: nothing changed", same(), str(rows()))
-        resize_window()
+        if sb("display").strip() == "cage":
+            print("SKIP  tabdrag outside the window: in cage the window fills the display", flush=True)
+        else:
+            resize_window(W - 120, H)
+            small = rows()["left"]
+            hold(at_tab(small, small["tabs"][2]), (W - 150, 300), (W - 40, 300))
+            wait(lambda: dragging() is None and overlays() == [], 6)
+            check("tabdrag", "outside the window: it goes back", dragging() is None and overlays() == [], f"{dragging()} {overlays()}")
+            drop()
+            check("tabdrag", "outside the window: nothing changed", same(), str(rows()))
+            resize_window()
         L, R = rows()["left"], rows()["right"]
         t = L["tabs"][2]
         sx, sy = at_tab(L, t)

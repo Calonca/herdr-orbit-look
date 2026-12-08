@@ -32,6 +32,8 @@ herdr-app's home by `install.sh`. It needs herdr-app 0.1.20 or later.
 - `herdr-app check mods/<mod>` for every mod you changed.
 - `tools/regress.py` drives the look in the sandbox with real clicks (`-k <scenario>`,
   `--reuse`); it needs Pillow. Use it for anything you can see.
+- The sandbox's display is headless `sway`, or `cage` with `wlr-randr` where sway is missing,
+  on a render node (`/dev/dri/renderD*`).
 
 ## Safety
 

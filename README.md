@@ -303,8 +303,11 @@ sidebar, `ctrl-shift-l` the layout).
   copy; `scripts/glyphs.py` the symbols. Only needed to change them.
 - `scripts/sandbox`: a throwaway herdr-app on its own core, home and display,
   to try changes in. The display is headless Wayland on the GPU, with no X
-  server: it needs `sway` (and `wl-clipboard` for its clipboard) and a render
-  node (`/dev/dri/renderD*`). `scripts/sandbox input` is its mouse and
+  server: it needs `sway`, or else `cage` and `wlr-randr` (`SANDBOX_DISPLAY`
+  picks one), `wl-clipboard` for its clipboard, and a render node
+  (`/dev/dri/renderD*`). In cage the window always fills the display, so
+  `tools/regress.py` skips the checks that need the pointer outside the
+  window. `scripts/sandbox input` is its mouse and
   keyboard, held by `scripts/sandbox-input` as long as the display lives.
   `tools/regress.py` clicks through the status bar there (its popups and
   menus where they open, the taskbar's order, pins and drag, the look

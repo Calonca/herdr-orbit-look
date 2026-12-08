@@ -4,10 +4,11 @@
 # config or the desktop. Adapted from herdr-app's own scripts/sandbox, but it
 # runs the installed herdr-app (no build) and never sends telemetry.
 #
-# The display is headless sway on the GPU, in a runtime directory of its own,
-# with no X server; it needs sway and a render node (/dev/dri/renderD*), and
-# does not fall back to drawing in software. SANDBOX_WIDTH and SANDBOX_HEIGHT
-# are its size in pixels (1600x1000), SANDBOX_SCALE its scale (1).
+# The display is headless sway or, without sway, headless cage with wlr-randr,
+# on the GPU, in a runtime directory of its own, with no X server; it needs a
+# render node (/dev/dri/renderD*), and does not fall back to drawing in
+# software. SANDBOX_DISPLAY=sway|cage picks one. SANDBOX_WIDTH and
+# SANDBOX_HEIGHT are its size in pixels (1600x1000), SANDBOX_SCALE its scale (1).
 #
 #   scripts/sandbox up            start the display, the core and the window, install this repo
 #   scripts/sandbox restart       restart the window (terminals live on)
@@ -16,7 +17,9 @@
 #       mousemove X Y | mousedown [B] | mouseup [B] | click [B] | type TEXT |
 #       key KEY | keydown KEY | keyup KEY | sleep SECONDS  (scripts/sandbox-input)
 #   scripts/sandbox size W H      the window's size, in logical pixels, at the top left
+#                                 (cage: the display's, as the window fills it)
 #   scripts/sandbox size full     the window fills the display again
+#   scripts/sandbox display       which display runs: sway or cage
 #   scripts/sandbox shot [file]   the window's own last frame (herdr-app shot)
 #   scripts/sandbox clipboard     the text on its clipboard (needs wl-clipboard)
 #   scripts/sandbox log           the window's log
@@ -32,19 +35,33 @@ bin=${HERDR_APP_BIN:-$(command -v herdr-app)}
 export HC_SESSION=herdr-app-$name HERDR_APP_HOME=$root/home XDG_STATE_HOME=$root/state
 export HERDR_APP_NO_SOUND=1 DO_NOT_TRACK=1 HERDR_TELEMETRY=0
 # Every path and socket of the display: the person's own is never in reach.
-export XDG_RUNTIME_DIR=$root/run WAYLAND_DISPLAY=wayland-1 SWAYSOCK=$root/run/sway.sock
+export XDG_RUNTIME_DIR=$root/run SWAYSOCK=$root/run/sway.sock
 unset DISPLAY HC_TERMINAL_ID HC_TERMINAL_SOCKET
 input=$root/run/input.sock
 width=${SANDBOX_WIDTH:-1600} height=${SANDBOX_HEIGHT:-1000} scale=${SANDBOX_SCALE:-1}
 
 ours() { { tr '\0' '\n' <"/proc/$1/environ"; } 2>/dev/null | grep -qx "HERDR_APP_HOME=$HERDR_APP_HOME"; }
 
-# The sandbox's sway, if it runs: by its command line, since its environment is
-# not readable (it has a file capability).
+# The sandbox's display, if it runs: by its command line, since sway's
+# environment is not readable (it has a file capability).
 display_pid() {
   local pid
   pid=$(cat "$root/display.pid" 2>/dev/null) || return 1
-  { tr '\0' ' ' <"/proc/$pid/cmdline"; } 2>/dev/null | grep -qF -- "sway -c $root/sway.conf " && echo "$pid"
+  { tr '\0' ' ' <"/proc/$pid/cmdline"; } 2>/dev/null | grep -qE -- "^(sway|cage) .*$root/" && echo "$pid"
+}
+
+use_display() {
+  kind=$1
+  if [[ $kind == sway ]]; then export WAYLAND_DISPLAY=wayland-1; else export WAYLAND_DISPLAY=wayland-0; fi
+}
+
+if [[ -n ${SANDBOX_DISPLAY:-} ]]; then use_display "$SANDBOX_DISPLAY"
+elif [[ -f $root/display ]]; then use_display "$(cat "$root/display")"
+elif command -v sway >/dev/null; then use_display sway
+else use_display cage; fi
+
+cage_size() {
+  wlr-randr --output HEADLESS-1 --custom-mode "${1}x${2}" --scale "$scale"
 }
 
 make_home() {
@@ -64,7 +81,12 @@ make_home() {
 
 start_display() {
   if display_pid >/dev/null; then return 0; fi
-  command -v sway >/dev/null || { echo "the sandbox's display needs sway" >&2; return 1; }
+  case $kind in
+    sway) command -v sway >/dev/null || { echo "the sandbox's display needs sway" >&2; return 1; } ;;
+    cage) command -v cage >/dev/null && command -v wlr-randr >/dev/null ||
+      { echo "the sandbox's display needs sway, or cage and wlr-randr" >&2; return 1; } ;;
+    *) echo "SANDBOX_DISPLAY is sway or cage, not $kind" >&2; return 1 ;;
+  esac
   local node gpu=
   for node in /dev/dri/renderD*; do [[ -r $node && -w $node ]] && gpu=$node && break; done
   [[ -n $gpu ]] || { echo "the sandbox needs the GPU: no /dev/dri/renderD* to open here (it does not draw in software)" >&2; return 1; }
@@ -73,8 +95,12 @@ start_display() {
   rm -f "$XDG_RUNTIME_DIR"/wayland-* "$SWAYSOCK" "$input"
   local w h
   w=$(awk "BEGIN { print int($width / $scale) }") h=$(awk "BEGIN { print int($height / $scale) }")
-  # The helper that holds the mouse and the keyboard lives as long as sway.
-  cat >"$root/sway.conf" <<CONF
+  echo "$kind" >"$root/display"
+  # The helper that holds the mouse and the keyboard lives as long as the display.
+  local display=(cage -d -- "$here/sandbox-input" serve "$input" "$w" "$h")
+  if [[ $kind == sway ]]; then
+    display=(sway -c "$root/sway.conf")
+    cat >"$root/sway.conf" <<CONF
 xwayland disable
 swaybg_command -
 output HEADLESS-1 resolution ${width}x${height} scale $scale
@@ -83,16 +109,21 @@ default_floating_border none
 focus_follows_mouse no
 exec "$here/sandbox-input" serve "$input" $w $h
 CONF
+  fi
   WLR_BACKENDS=headless WLR_RENDERER=gles2 WLR_RENDER_DRM_DEVICE=$gpu WLR_LIBINPUT_NO_DEVICES=1 \
-    setsid sway -c "$root/sway.conf" >"$root/sway.log" 2>&1 </dev/null &
+    setsid "${display[@]}" >"$root/display.log" 2>&1 </dev/null &
   echo $! >"$root/display.pid"
   for _ in $(seq 100); do
-    [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY && -S $input ]] && return 0
+    if [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY && -S $input ]]; then
+      [[ $kind == cage ]] && ! cage_size "$width" "$height" && break
+      echo "sandbox $name: the display is $kind"
+      return 0
+    fi
     kill -0 "$(cat "$root/display.pid")" 2>/dev/null || break
     sleep 0.1
   done
-  echo "the sandbox display did not start; see $root/sway.log:" >&2
-  tail -5 "$root/sway.log" >&2
+  echo "the sandbox display did not start; see $root/display.log:" >&2
+  tail -5 "$root/display.log" >&2
   return 1
 }
 
@@ -160,9 +191,14 @@ case ${1:-} in
   hc) shift; exec hc "$@" ;;
   input) shift; exec "$here/sandbox-input" do "$input" "$@" ;;
   size)
-    if [[ ${2:-} == full ]]; then swaymsg -q '[all] floating disable'
+    if [[ $kind == cage ]]; then
+      if [[ ${2:-} == full ]]; then set -- size "$(awk "BEGIN { print int($width / $scale) }")" "$(awk "BEGIN { print int($height / $scale) }")"; fi
+      cage_size "$(awk "BEGIN { print int(${2:?width} * $scale) }")" "$(awk "BEGIN { print int(${3:?height} * $scale) }")"
+      exec "$here/sandbox-input" do "$input" size "$2" "$3"
+    elif [[ ${2:-} == full ]]; then swaymsg -q '[all] floating disable'
     else swaymsg -q "[all] floating enable, resize set ${2:?width} px ${3:?height} px, move absolute position 0 px 0 px"; fi
     ;;
+  display) echo "$kind" ;;
   clipboard) exec wl-paste --no-newline ;;
   *) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 2 ;;
 esac
