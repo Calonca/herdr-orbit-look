@@ -138,7 +138,7 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   gap on auto, tab rows at the bottom, the generated picture; the sizes
   above are the comfortable density's). Densities:
 
-  | | corners | gap | tab row text | status bar | terminal padding | sidebar foot | sidebar scale |
+  | | corners | gap | tab row text | status bar | terminal padding | sidebar foot | sidebar row heights |
   |---|---|---|---|---|---|---|---|
   | compact | 4 | 6 | 30 | 28 | `[2, 0]` | 67 | 0.9/1.15 |
   | default | 12 | 10 | 38 | 34 | `[4, 0]` | 75 | 1/1.15 |
