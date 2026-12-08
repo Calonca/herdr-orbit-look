@@ -7,7 +7,7 @@ This is an unofficial layout. It is not affiliated with or endorsed by Herdr.
 It uses only what herdr-app offers to everyone (a layout, mods and a theme)
 and doesn't change the app. Needs herdr-app 0.1.20 or later (its layout options hold the look's settings).
 
-**Version 0.5.0**. See [Updating](#updating).
+**Version 0.7.0**. See [Updating](#updating).
 
 ![Orbit: the sidebar, two panes with the picker open in the right one, the taskbar with a pinned space](preview.png)
 
@@ -93,8 +93,8 @@ Your clicks (sizes, what's shown) stay in `layouts/.state/`, your settings
 `"orbit.settings"` in `shared.json`) stay, and your `orbit-windows.json` is
 never replaced.
 
-The look's settings moved into Herdr's Settings > Look (the orbit card) in the
-release after 0.6.0. On its first start the `orbit` mod carries what you had
+The look's settings moved into Herdr's Settings > Look (the orbit card) in
+version 0.7.0. On its first start the `orbit` mod carries what you had
 chosen in its own settings over to them (`"orbit.settings"` in `shared.json`
 into `layouts.orbit` in `settings.json`), once: the look stays as it was.
 It needs herdr-app 0.1.20 or later, and `./install.sh` refuses an older one.
