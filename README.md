@@ -5,7 +5,7 @@ glass panels over it, and each space with a colour and a symbol of its own.
 
 This is an unofficial layout. It is not affiliated with or endorsed by Herdr.
 It uses only what herdr-app offers to everyone (a layout, mods and a theme)
-and doesn't change the app. Made for herdr-app 0.1.20 (its layout options hold the look's settings).
+and doesn't change the app. Needs herdr-app 0.1.20 or later (its layout options hold the look's settings).
 
 **Version 0.5.0**. See [Updating](#updating).
 
@@ -97,9 +97,10 @@ The look's settings moved into Herdr's Settings > Look (the orbit card) in the
 release after 0.6.0. On its first start the `orbit` mod carries what you had
 chosen in its own settings over to them (`"orbit.settings"` in `shared.json`
 into `layouts.orbit` in `settings.json`), once: the look stays as it was.
-That needs a Herdr with layout options (0.1.20 has them). On an older one the
-look shows its default density, corners and gap, and keeps your old choices
-in `shared.json` until Herdr is updated.
+It needs herdr-app 0.1.20 or later, and `./install.sh` refuses an older one.
+Updated with the card's button on an older Herdr, the look shows its default
+density, corners and gap, and keeps your old choices in `shared.json` until
+Herdr is updated.
 
 The themes were called `orbit` and `orbit-*` before; they're named by their
 palettes now (`orbit` is `tokyo-night`). `./install.sh` picks your theme
