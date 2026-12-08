@@ -5,9 +5,10 @@ them, and the look's update card shows them.
 
 ## Unreleased
 
-- **"background…" opens the system's file picker.** Herdr's own, in place of `kdialog` or `zenity`: no other program is started, and it no longer depends on which desktop you use.
+- **The look's settings are in Herdr's Settings.** Density, corners, gap, the terminals' background, the tab rows, notifications and the look's update notices are in the orbit card of Settings > Look; `ctrl-,` opens it there. What you had chosen is carried over on the first start, so the look stays as it was; the look's own settings tab is gone. The theme and fonts were Herdr's already. The background picture is in the sidebar's menu: "Background picture…", and "Generated background" to go back. This needs a Herdr with layout options (0.1.20 has them): on an older one the look shows its default density, corners and gap until Herdr is updated.
+- **"Background picture…" opens the system's file picker.** Herdr's own, in place of `kdialog` or `zenity`: no other program is started, and it no longer depends on which desktop you use.
 - **The sidebar's text keeps its size at every density.** A density changes the room between the rows, not the size of the letters: for larger or smaller text, change Herdr's zoom.
-- **The look starts at the default density.** It started at comfortable. If you never chose a density, the corners, gaps and rows get a step smaller; choose comfortable in the settings (`ctrl-,`) to have them as before.
+- **The look starts at the default density.** It started at comfortable. If you never chose a density, the corners, gaps and rows get a step smaller; choose comfortable in Herdr's Settings > Look (`ctrl-,`) to have them as before.
 - **Switching is as fast as in plain Herdr.** A tab or a space shows a frame or more sooner: the glass drew its blurred picture about 160 times a frame, and now draws it once per surface.
 - **The keys go to the view you show.** Opening a view, or showing it with its tab, the pane keys, the space switch or the closing of the one over it, gives it the keys, in both panes, if it takes them when asked (`focus` from `nextCommand()`).
 

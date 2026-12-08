@@ -1,5 +1,5 @@
 import { checking, shared, setShared, appHome, readTextFile, writeTextFile, exec, openOverlay, closeOverlay, updates as herdrUpdates, settings as appSettings } from "herdr";
-import { settings, lookOf, apply } from "./layout.js";
+import { options, setOptions, lookOf } from "./layout.js";
 
 export const REPO = "https://github.com/Calonca/herdr-orbit-look";
 const API = "https://api.github.com/repos/Calonca/herdr-orbit-look/releases/latest";
@@ -90,7 +90,13 @@ export class Updates {
   }
 
   on() {
-    return settings().updates !== false;
+    // Herdr reads settings.json again a moment after it is written.
+    const on = options().update_notices !== false;
+    if (this.pendingNotices === undefined || this.pendingNotices === on) {
+      this.pendingNotices = undefined;
+      return on;
+    }
+    return this.pendingNotices;
   }
 
   save(change) {
@@ -108,7 +114,10 @@ export class Updates {
     const path = `${dir()}/ask`;
     const ask = ((await readTextFile(path)) ?? "").trim();
     if (ask !== "on" && ask !== "off") return;
-    if ((ask === "on") !== this.on()) await apply({ updates: ask === "on" });
+    if ((ask === "on") !== this.on()) {
+      this.pendingNotices = ask === "on";
+      try { await setOptions({ update_notices: this.pendingNotices }); } catch (e) { this.pendingNotices = undefined; throw e; }
+    }
     await exec("rm", ["-f", path]);
   }
 
@@ -174,7 +183,8 @@ export class Updates {
 
   async stop(tag) {
     await this.close(tag);
-    await apply({ updates: false });
+    this.pendingNotices = false;
+    try { await setOptions({ update_notices: false }); } catch (e) { this.pendingNotices = undefined; throw e; }
   }
 
   async update(tag) {

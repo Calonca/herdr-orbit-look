@@ -113,9 +113,8 @@ export default class OrbitAdd extends View {
             } };
         return { ...row, icon: typeof w.icon === "string" && w.icon.endsWith(".svg") ? w.icon : null };
       }),
-      ...(tabsOnly ?? [view("Orbit look settings", "orbit-dialogs", "orbit's look: theme, density, corners, gap, tab rows, background",
-        { props: { dialog: "settings" } }),
-      { name: "herdr settings", mark: "widget", about: "herdr-app's own: layouts, keys, machines", open: () => run("app.settings") }]),
+      ...(tabsOnly ?? [{ name: "herdr settings", mark: "widget", about: "the look's density, corners, gap and tab rows, the theme, fonts, keys, machines",
+        open: () => run("app.settings", { section: "look" }) }]),
       { name: "configure windows…", mark: "widget", about: "add any mod here: copies a prompt for your agent", stay: true,
         open: (cx) => {
           cx.write_to_clipboard(configurePrompt());

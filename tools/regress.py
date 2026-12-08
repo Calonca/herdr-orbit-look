@@ -61,11 +61,12 @@ Scenarios:
   split   each space keeps its own split: the divider dragged in A and in B,
           A -> B -> A gives each its own; a space never resized keeps the one
           it had
-  settings  orbit.settings (ctrl-,) opens Orbit look settings in the right
-          pane, not an overlay; again, it shows that one (no second copy)
+  settings  orbit.settings (ctrl-,) opens Herdr's Settings (its Look), no
+          tab of the look's own
   terminal  the layout names no font: settings.json's font and size apply
-          (JetBrains Mono 14 there looks as the default); the look settings'
-          terminal background is written into the layout,
+          (JetBrains Mono 14 there looks as the default); the "terminal"
+          option (settings.json, as Settings > Look writes it) shows, the
+          layout file stays as installed,
           show, and the copy still hashes as installed
   padding a terminal's cells near its pane's outline at each density: the
           line and the padding on the left (compact [2, 0] < default [4, 0]
@@ -78,8 +79,8 @@ Scenarios:
           each density, tabs at the bottom and on top
   toast   a notify() of each level (info, success, warning, error): with
           notifications "all" each shows (orbit-toast, the layout's "toast");
-          with "errors only" (asked of the orbit mod as the settings dialog
-          does) only the error shows, the others close at once
+          with "errors only" (the layout's option, in settings.json) only
+          the error shows, the others close at once
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -344,9 +345,20 @@ def report(term, state):
     wait(lambda: f'"state":"{state}"' in sb("hc", "get", term))
 
 
+def choose_options(**values):
+    path = f"{HOME}/settings.json"
+    s = json.load(open(path))
+    s.setdefault("layouts", {}).setdefault("orbit", {}).update(values)
+    json.dump(s, open(path, "w"), indent=2)
+    quiet(0.5)
+
+
+def options():
+    return json.load(open(f"{HOME}/settings.json")).get("layouts", {}).get("orbit", {})
+
+
 def notifications(which):
-    do("orbit.settings " + json.dumps({"notify": which}))
-    wait(lambda: shared().get("orbit.settings", {}).get("notify") == which)
+    choose_options(notifications=which)
 
 
 def spaces():
@@ -580,17 +592,14 @@ def drag(ids):
 
 
 def settings(ids):
-    mine = lambda: [m for m in shared().get("orbit.sides", {}).get("mods", [])
-                    if (m.get("props") or {}).get("dialog") == "settings" and m.get("space") == ids["shown"][0]]
     select(ids["shown"][0])
     do("orbit.settings")
-    check("settings", "opens in the right pane", wait(mine), json.dumps(shared().get("orbit.sides", {}).get("mods")))
-    check("settings", "titled Orbit look settings", [m.get("title") for m in mine()] == ["Orbit look settings"], str(mine()))
-    check("settings", "not an overlay", overlays() == [], str(overlays()))
+    check("settings", "opens Herdr's Settings", wait(lambda: "frame-settings" in (overlays() or [])), str(overlays()))
+    check("settings", "no tab of the look's own", not [m for m in shared().get("orbit.sides", {}).get("mods", [])
+                                                       if (m.get("props") or {}).get("dialog") == "settings"])
     shot("settings")
-    do("orbit.settings")
-    quiet(0.6)
-    check("settings", "again: still one", len(mine()) == 1, str(mine()))
+    do("overlay.close", {})
+    wait(lambda: "frame-settings" not in (overlays() or []))
 
 
 PADDING = {"compact": (2, 0), "default": (4, 0), "comfortable": (8, 0)}
@@ -629,7 +638,7 @@ def padding(ids):
     gaps = {}
     try:
         for d in ["compact", "default", "comfortable"]:
-            do(f'orbit.settings {json.dumps({"density": d})}')
+            choose_options(density=d)
             wait(lambda: shared().get("orbit.look", {}).get("padding") == list(PADDING[d]), 5)
             quiet()
             pad_x = PADDING[d][0] * ZOOM
@@ -640,7 +649,7 @@ def padding(ids):
             g = wait(fresh, 8) or cell_gaps(f"padding-{d}")
             gaps[d] = g
     finally:
-        do(f'orbit.settings {json.dumps({"density": "comfortable"})}')
+        choose_options(density="comfortable")
         if sid:
             do("space.close", {"id": sid, "confirmed": True})
         quiet()
@@ -741,7 +750,7 @@ def spacing(ids):
         time.sleep(1)
         spacing_cases(sid, shows)
     finally:
-        do("orbit.settings " + json.dumps({"density": "comfortable", "tabs": "bottom"}))
+        choose_options(density="comfortable", tabs="bottom")
         set_zoom(ZOOM)
         if sid:
             do("space.close", {"id": sid, "confirmed": True})
@@ -769,8 +778,8 @@ def spacing_cases(sid, shows):
         cell = 1.15 * 1.3 * 14 * z * SCALE
         for tabs in ("bottom", "top"):
             for d in PADDING:
-                do("orbit.settings " + json.dumps({"density": d, "tabs": tabs}))
-                wait(lambda: (lambda L: L.get("density") == d and L.get("top") == (tabs == "top"))(shared().get("orbit.look", {})), 5)
+                choose_options(density=d, tabs=tabs)
+                wait(lambda: (lambda L: L.get("padding") == list(PADDING[d]) and L.get("top") == (tabs == "top"))(shared().get("orbit.look", {})), 5)
                 time.sleep(1)
                 row = {}
                 for side, what, show in shows:
@@ -815,12 +824,10 @@ export default class Counter extends View {
 
 NOTIFIER = """import { View, div } from "gpui-kit";
 import { props, notify, run } from "herdr";
-// tools/regress.py: sets the notifications setting as the settings dialog
-// does (props.set), or posts a notify() of props.level.
+// tools/regress.py: posts a notify() of props.level.
 export default class Notifier extends View {
   init() {
     const p = props() ?? {};
-    if (p.set) run(`orbit.settings ${JSON.stringify({ notify: p.set })}`);
     if (p.level) notify({ title: `${p.level} toast`, body: `a ${p.level} notification from the regression suite`, level: p.level, timeout: 1500 });
   }
   render() { return div().size_full().child("notifier"); }
@@ -830,33 +837,16 @@ export default class Notifier extends View {
 LEVELS = ["info", "success", "warning", "error"]
 
 
-SETTER = """import { View, div } from "gpui-kit";
-import { props, run } from "herdr";
-// tools/regress.py: changes the look settings as the settings dialog does.
-export default class Setter extends View {
-  init() { run(`orbit.settings ${JSON.stringify(props()?.change ?? {})}`); }
-  render() { return div().size_full().child("setter"); }
-}
-"""
-
-
 def terminal(ids):
     """The terminals' font and size come from settings.json (the layout names
-    none); their background from the look settings, written into
-    the layout and left out of the update hash."""
-    os.makedirs(f"{HOME}/mods/regress-set", exist_ok=True)
-    open(f"{HOME}/mods/regress-set/main.js", "w").write(SETTER)
-    open(f"{HOME}/mods/regress-set/mod.json", "w").write('{ "place": "none" }')
+    none); their background from the layout's "terminal" option, which
+    leaves the layout file (and the update hash) as it was."""
     select(ids["shown"][0])
     root = lambda: json.load(open(f"{HOME}/layouts/orbit.json"))
     check("terminal", "the layout names no font or size", not {"font", "font_size"} & set(root()), str(sorted(root())))
 
     def change(c):
-        r = do("tab.new", {"mod": "regress-set", "props": {"change": c}})
-        quiet()
-        if r.get("tab"):
-            do("tab.close", {"id": r["tab"], "confirmed": True})
-        quiet()
+        choose_options(**c)
 
     def terms(name, other=None):
         """The panes, still; with `other`, once they are not as in it (or
@@ -880,16 +870,16 @@ def terminal(ids):
     wait(lambda: "line 3" in sb("hc", "read", ids["shown"][1]))
     default = terms("terminal-default")
     shown = default
-    for op in [1, 0]:
-        c = {"opacity": op}
+    for op in ["solid", "clear"]:
+        c = {"terminal": op}
         change(c)
-        got = lambda: root().get("terminal_opacity")
-        check("terminal", f"{json.dumps(c)}: written", wait(lambda: got() == op), str(got()))
+        got = lambda: shared().get("orbit.look", {}).get("opacity")
+        check("terminal", f"{json.dumps(c)}: taken in", wait(lambda: got() == {"solid": 1, "clear": 0}[op]), str(got()))
         ok, v = installed_ok()
         check("terminal", f"{json.dumps(c)}: still hashes as installed", ok and v == INSTALLED, str(v))
         img = terms(f"terminal-opacity-{op}", shown)
         shown = img
-        check("terminal", f"{json.dumps(c)}: {'as before' if op == 0 else 'shows'}", same(img, default) == (op == 0))
+        check("terminal", f"{json.dumps(c)}: {'as before' if op == 'clear' else 'shows'}", same(img, default) == (op == "clear"))
 
     base = json.load(open(f"{HOME}/settings.json"))
     def fonts(extra, name, other=None):
@@ -920,9 +910,7 @@ def toast(ids):
 
     toasts = lambda: [o for o in overlays() or [] if o == "orbit-toast"]
     for setting in ["all", "errors"]:
-        run_mod({"set": setting})
-        check("toast", f"{setting}: saved", wait(lambda: shared().get("orbit.settings", {}).get("notify") == setting),
-              json.dumps(shared().get("orbit.settings")))
+        notifications(setting)
         for level in LEVELS:
             wait(lambda: not toasts(), 8)
             def look():
@@ -932,8 +920,7 @@ def toast(ids):
                 still(f"toast-{setting}-{level}")
             run_mod({"level": level}, look)
     wait(lambda: not toasts(), 8)
-    run_mod({"set": "all"})
-    wait(lambda: shared().get("orbit.settings", {}).get("notify") == "all")
+    notifications("all")
 
 
 def keep(ids):
@@ -1678,8 +1665,8 @@ def clipboard():
 
 
 def set_updates(on):
-    sb("do", "orbit.settings " + json.dumps({"updates": on}))
-    return wait(lambda: shared().get("orbit.settings", {}).get("updates") is on)
+    choose_options(update_notices=on)
+    return True
 
 
 def herdr_pill():
@@ -1733,13 +1720,13 @@ def update(ids):
     back = wait(lambda: card() and r and abs(card()["y"] - r["y"]) < 2, 12)
     check("update", "the toast gone: the card back in its place", back, f"{card()} was {r}")
 
-    sb("do", "orbit.settings " + json.dumps({"density": "compact"}))
+    choose_options(density="compact")
     wait(lambda: card() and r and abs(card()["y"] - r["y"]) > 1, 2)
     quiet()
     still("update-card-compact")
     c = card()
     check("update", "compact: still clear of Herdr's pill", c and c["y"] + c["h"] * ZOOM <= herdr_pill() - 4, f"{c} pill top {herdr_pill()}")
-    sb("do", "orbit.settings " + json.dumps({"density": "comfortable"}))
+    choose_options(density="comfortable")
     c = wait(lambda: card() and r and abs(card()["y"] - r["y"]) < 2 and card(), 5)
     quiet()
 
@@ -1750,7 +1737,8 @@ def update(ids):
     check_now()
     check("update", "the same release again: no card", not card(), str(card()))
 
-    settings_before = json.dumps(shared().get("orbit.settings"), sort_keys=True)
+    chosen = lambda: json.dumps([shared().get("orbit.settings"), options()], sort_keys=True)
+    settings_before = chosen()
     check_now(newer(2))
     c = wait(lambda: (card() or {}).get("tag") == newer(2) and card(), 5)
     check("update", f"{newer(2)}: the card", c and c.get("tag") == newer(2), str(c))
@@ -1766,8 +1754,7 @@ def update(ids):
           and f"// release {newer(2)}" in open(f"{HOME}/mods/orbit-status/main.js").read(), f"{ok} {v}")
     check("update", "then the card says \"Updated to\"", done, str(card()))
     check("update", "one card only (the one from before the reload is gone)", wait(lambda: (overlays() or []).count("orbit-dialogs") == 1, 5), str(overlays()))
-    check("update", "the settings stay", json.dumps(shared().get("orbit.settings"), sort_keys=True) == settings_before,
-          f"{shared().get('orbit.settings')} was {settings_before}")
+    check("update", "the settings stay", chosen() == settings_before, f"{chosen()} was {settings_before}")
     check("update", "the previous copy is kept", os.path.isfile(f"{HOME}/data/orbit-updates/previous/mods/orbit/VERSION"))
     check("update", "the status bar runs the new copy", wait(lambda: bar_y() is not None, 5), "")
 
@@ -1811,15 +1798,12 @@ def update(ids):
     if c:
         click(*card_point(c, "second"))
     check("update", "\"stop notifications\": the card goes, the setting is off",
-          wait(lambda: not card() and shared().get("orbit.settings", {}).get("updates") is False, 4),
-          f"{card()} {shared().get('orbit.settings')}")
+          wait(lambda: not card() and options().get("update_notices") is False, 4),
+          f"{card()} {options()}")
     check("update", "off: no request", not check_now(newer(5), 2), f"{len(FAKE.hits)} requests")
     check("update", "off: still no card", not card(), str(card()))
     set_updates(True)
-    check("update", "on again (the settings row): it asks, and the card is back", check_now() and wait(card, 3), str(card()))
-    sb("do", "orbit.settings")
-    quiet(0.5)
-    still("update-settings")
+    check("update", "on again (Settings > Look): it asks, and the card is back", check_now() and wait(card, 3), str(card()))
     c = card()
     if c:
         click(*card_point(c, "close"))

@@ -154,6 +154,18 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   its cap at the bottom. A picture of the person's replaces the background;
   the glass over it is the plain surface at 62%.
 
+  These are the layout's options (root `options` in `layouts/orbit.json`), in
+  the orbit card of Herdr's Settings > Look, in this order: density, corners
+  (auto, 0, 4, 8, 12), gap (auto, none, 4, 8, 12, 16), terminal background
+  (clear, tinted, solid), tab rows (bottom, top), notifications (all, errors
+  only), look update notices (a switch, on). Density, corners, gap and the
+  terminal background are `set` patches Herdr applies; "auto" sets nothing,
+  so the density's patch stays; later options win, so a gap of none clears
+  the sidebar's radius after corners set it. The tab rows' place is an order
+  of blocks, which `set` can't change: the `orbit` mod writes it. The file
+  itself holds the default density's sizes (what a Herdr that ignores `set`
+  shows). The person's choices are in `settings.json` (`layouts.orbit`).
+
 ## How it behaves
 
 - **Agent states**: blocked `#f7768e`, working `#e0af68`, done `#9ece6a`; idle
@@ -227,19 +239,18 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   Close, Hide the panel; middle-click `+ ⠿` hides the panel. Dragged narrower
   than 140px it closes and opens again at 280px; between 140 and 280 it
   springs back to 280px.
-- **Orbit look settings**, a view in the right pane (a tab "Orbit look
-  settings"; a 104px label column, then 32px toggles, the chosen one in
-  accent; its title at the foot), opened by `ctrl-,` (which shows it again
-  when the space has it already) or "Orbit look settings" in the picker (in
-  that pane). Each click applies at
-  once: the theme (herdr-app's `app.theme`, any window), density, corners,
-  gap, tab rows, the terminals' background (clear 0, tinted 0.5, solid 1:
-  `terminal_opacity`), "font, size" (opens herdr-app's settings). "background…" opens the
-  system's file picker (herdr-app's `pickFiles`); the picture is copied into
-  `backgrounds/` in herdr-app's home (a KDE wallpaper package named after the
-  package) and shows at once; "generated" puts the space picture back. Esc
-  closes.
-- **Sidebar menu**: Search, Settings, Add machine, New space (and New space
+- **Settings**: `ctrl-,` opens Herdr's Settings at Look (`app.settings`
+  with `section: "look"`), where the orbit card holds the options above;
+  "herdr settings" in the picker does the same. The terminals' background is
+  `terminal_opacity` (clear 0, tinted 0.5, solid 1).
+- **Background picture**: "Background picture…" in the sidebar menu opens the
+  system's file picker (herdr-app's `pickFiles`, asked by the `orbit` mod:
+  `orbit.background`); the picture is copied into `backgrounds/` in
+  herdr-app's home (a KDE wallpaper package named after the package) and
+  shows at once; "Generated background" (there while a picture is chosen)
+  puts the space picture back.
+- **Sidebar menu**: Search, Settings, Background picture…, Generated
+  background, Add machine, New space (and New space
   on each connected machine), the shown space's Rename space, New worktree
   and Open worktree (in a git checkout), Remove worktree (in a linked one),
   Close space, Keybinds. ↑/↓, Enter, Esc.
@@ -252,7 +263,7 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   to the left or right pane; `alt-shift-h`/`alt-shift-l` move the shown
   terminal tab across; `ctrl-tab` the space shown before; `ctrl-shift-space`
   the switcher (preselects the space before; ↑/↓ or Tab, 1-9 or Enter, Esc);
-  `ctrl-,` the settings.
+  `ctrl-,` Herdr's Settings at Look.
 - **The pane with the keys** follows clicks and herdr's focus; each space
   remembers its own, and a pane that's put away gives the keys to the left.
 - **Status bar**: the left button toggles the sidebar. A click on cpu, ram or
@@ -311,8 +322,8 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
         `props.stack: "panel-body"`.
   - `status` (40px, `orbit-status`), `orbit` (14px, the `orbit` mod).
   The root's padding `[0, 14]`, `body`'s and `work`'s gap 14 and `body`'s
-  padding `[14, 0]` are the gap; the `orbit` mod writes these sizes from the
-  settings.
+  padding `[14, 0]` are the gap; the options' `set` patches change these
+  sizes (the file has the default density's).
 - **Mods** (all `place: "none"`):
   - `orbit`: keeps the layout file in step. On start, when `layouts/` changes
     and when the theme changes, it writes into `layouts/orbit.json` the glass
@@ -335,9 +346,7 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   - `defaults/orbit-windows.json`: `{ "windows": [] }`.
   - `orbit-dialogs`, opened with `props.dialog`: `menu` (derived from
     herdr-app's `menu` mod; icons from herdr's shipped `workspace-chrome`),
-    `confirm`, `switcher`, `new-tab`, `settings` (in a pane: the orbit mod's
-    new-mod; each change asked of the `orbit` mod as
-    `run("orbit.settings <JSON>")`; `orbit.settings` alone opens it).
+    `confirm`, `switcher`, `new-tab`, `stat`, `update`.
   - `orbit-spaces`: a restyled clone of herdr-app's `spaces` mod.
   - `orbit-tabs`: the panes' rows (`pane.js`, `props.stack` `left` /
     `right`) and the side panel's (`panel.js`, `props.stack: "panel-body"`).
@@ -347,13 +356,18 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
     the pane's glass, as tall as its side blocks say they are in shared
     `"orbit.mid.<pane>"`; with no props it draws nothing).
   - `themes/*.json`: the six others, the same keys as `tokyo-night.json`.
-  - The settings in shared `"orbit.settings"`: `{ density, rounding, gap,
-    tabs, background, opacity, views }` (`null`: the density's). The `orbit` mod's
-    `layout.js` writes them into the layout (root `background`,
-    `terminal_padding`, `terminal_opacity`, `padding`; `body` gap and padding; `work` gap; the
-    `orbit` block's size; `status`, `sidebar-footer`; each frame's cap and
-    tab row sizes and order; the sidebar's radius with a gap) and shares the
-    look.
+  - The settings: the layout's options (above; the mods read them with
+    `layoutOptions()`), and in shared `"orbit.settings"` `{ background, views }`.
+    The `orbit` mod's `layout.js` writes the root `background` and each
+    frame's order (the tab rows' place) into the layout, and shares the look
+    (`lookOf`: the density's sizes with the corners and gap chosen). Its
+    `"orbit.places"` are measured on `layout()` with the chosen options'
+    patches applied (`withOptions`), as Herdr leaves them out of `layout()`.
+    Once, after the update that moved them, `migrateOldSettings` (with `carry.js`)
+    writes the choices an older version kept in `"orbit.settings"` (`density`,
+    `rounding`, `gap`, `tabs`, `notify`, `updates`, `opacity`) into
+    `settings.json`, unless chosen there already, takes them out of
+    `"orbit.settings"`, and closes the old settings tab.
   - Only in `orbit`: `actions.js` (show, new, close, move, split, rename,
     reorder, the panel toggle), `layout.js` (the layout writer, the panel's
     views in shared `"orbit.settings".views`, the look and the tab rows'
@@ -390,13 +404,15 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   `df -B1 --output=used,avail,size,target <home>`; files read: `/proc/stat`,
   `/proc/loadavg`, `/proc/meminfo`, `layouts/orbit.json`,
   `orbit-windows.json` (the picker's list: its entries run what they name).
-  The settings' "background…", only when clicked: herdr-app's file
-  picker, then `cp` into `backgrounds/`.
+  The sidebar menu's "Background picture…", only when clicked: herdr-app's
+  file picker, then `cp` into `backgrounds/`. `settings.json`: the `orbit`
+  mod writes `layouts.orbit` once (the carry-over) and when "stop
+  notifications" or `install.sh --updates` turns the update notices off or on.
 - **Art**: `scripts/space.py` renders the background (procedural, seeded),
   `scripts/blur.py` its blurred copy, `scripts/glyphs.py` the 8 symbols in
   `mods/orbit-tabs/glyphs/`. The status bar's icons and the ⠿
-  mark are small SVGs in their mods. `layouts/orbit.svg` is the settings
-  preview.
+  mark are small SVGs in their mods. `layouts/orbit.svg` is the layout's
+  preview in Herdr's Settings.
 
 ## Watch out
 
@@ -449,11 +465,11 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   the glass over it is the plain fill (`backdrop()` falls back, with the
   same square and round corners).
 - The layout's root says `"theme": "tokyo-night"`, but herdr-app's `app.theme`
-  wins: the settings' theme buttons and herdr's own settings both work, and
-  the space colours follow the theme's accent. A theme opened while a dialog
-  is open takes the keys: the settings view takes them back.
+  wins: the theme picked in herdr's settings applies, and the space colours
+  follow the theme's accent.
 - The background's file picker is herdr-app's (`pickFiles`): it shows every
-  file, so the settings refuse one that isn't a png, jpg or webp picture.
+  file, so the `orbit` mod refuses one that isn't a png, jpg or webp picture
+  (a toast says so).
 - A layout's background picture must be inside herdr-app's home: the chosen
   picture is copied into `backgrounds/`, never referenced where it is.
 - **Merge `keys.json`**: add its `layout:orbit` section to the person's
@@ -484,14 +500,15 @@ font and size (the layout names none: settings.json's, else JetBrains Mono
   have more of them: `orbit-panel-tabs`, `orbit-nothing`: all go), the
   old `themes/orbit*.json` and the files in `themes/`, then copy the new ones in, and replace the
   `layout:orbit` section of `keys.json` with the new one; leave the person's
-  other files and keys alone, the settings in `shared.json` and the
+  other files and keys alone, the settings in `settings.json` and `shared.json` and the
   pictures in `backgrounds/`. Copy `mods/orbit/VERSION` as it is: a copy
   someone changed afterwards (keeping their own edits) no longer matches it,
   and the card then offers a prompt instead of replacing it. This build's
   version is `mods/orbit/VERSION`'s first line (shared `"orbit.version"`).
 - **Update notices**: ask the person once whether the look should check for
   its own updates and show their card, and run `./install.sh --updates on`
-  or `off` with the answer (by hand: "update notices" in the look settings).
+  or `off` with the answer (by hand: "Look update notices" in Herdr's
+  Settings > Look).
 
 ## Offer WASM Mods
 
@@ -578,12 +595,16 @@ On no, nothing changes: no files, no entries, and don't ask again. On yes:
 - If the person said yes to WASM Mods: "diff", "git graph" and "WASM Mods"
   show in the picker after their own entries, and each opens; if no, nothing
   of it is installed and `orbit-windows.json` is as it was.
-- `ctrl-,` opens Orbit look settings in the right pane. "top" puts every tab row on top, the shown
+- `ctrl-,` opens Herdr's Settings at Look, with the orbit card's options. "top" puts every tab row on top, the shown
   tab open downwards; gap "none" joins the sidebar, panes, panel and status
   bar with square corners, their glass still lined up with the picture; "compact" makes the rows and bar smaller; each applies at once
   and stays after a restart.
-- Each theme button switches the theme, and the space colours follow it
-  (Nord: a yellow space is `#ebcb8b`); Esc still closes the dialog after.
-- A picture chosen with "background…" (or copied into `backgrounds/` and
-  set as `"background"`) shows behind everything, the glass over it plain;
-  "generated" brings the space back.
+- A theme picked in Herdr's Settings switches the theme, and the space
+  colours follow it (Nord: a yellow space is `#ebcb8b`).
+- A picture chosen with "Background picture…" (or copied into `backgrounds/`
+  and set with `orbit.background {"picture": "backgrounds/<file>"}`) shows
+  behind everything, the glass over it plain; "Generated background" brings
+  the space back.
+- After updating from a version with the look's own settings, the look is as
+  it was: the choices are in the orbit card, and the old settings tab is
+  gone.

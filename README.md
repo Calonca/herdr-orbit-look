@@ -5,7 +5,7 @@ glass panels over it, and each space with a colour and a symbol of its own.
 
 This is an unofficial layout. It is not affiliated with or endorsed by Herdr.
 It uses only what herdr-app offers to everyone (a layout, mods and a theme)
-and doesn't change the app. Made for herdr-app 0.1.11.
+and doesn't change the app. Made for herdr-app 0.1.20 (its layout options hold the look's settings).
 
 **Version 0.5.0**. See [Updating](#updating).
 
@@ -55,8 +55,8 @@ were installed: `mods/orbit/VERSION` records the version, the files and their
 hash, and if you or an agent changed them, the card says so and offers
 **copy update prompt** instead (a line to give an agent). The copy you had is
 kept in `data/orbit-updates/previous/`, and the card's **undo** puts it back.
-**stop notifications** turns the check and the card off; "update notices" in
-the look settings turns them on again.
+**stop notifications** turns the check and the card off; "Look update
+notices" in Herdr's Settings > Look turns them on again.
 
 If the update fails (a download error, say), the card shows why and offers
 **update** again and **copy update prompt**. In 0.5.0 and 0.5.1 the button
@@ -64,8 +64,10 @@ can't download any release ("HTTP Error 415: Unsupported Media Type"): update
 those once by hand, with `./install.sh` from a fresh clone or the agent
 prompt below, and the button works from 0.5.2 on.
 
-So change the look through its settings (`ctrl-,`) and Herdr's Settings (the
-terminals' font and text size, the zoom), not by editing `layouts/orbit.json`:
+So change the look through Herdr's Settings (`ctrl-,` opens its Look: the
+look's density, corners, gap and the rest in the orbit card, the theme, the
+terminals' font and text size, the zoom) and the background picture through
+the sidebar's menu, not by editing `layouts/orbit.json`:
 an edited layout counts as a changed copy. A layout with another structure is
 your own copy, and its updates come as a prompt for an agent.
 
@@ -87,13 +89,22 @@ copy (`orbit-2`, ...). To update, either:
   and moves anything else under the same names to a backup folder.
 
 Your clicks (sizes, what's shown) stay in `layouts/.state/`, your settings
-(`"orbit.settings"` in `shared.json`) stay, and your `orbit-windows.json` is
+(the layout's options in `settings.json`, the background picture in
+`"orbit.settings"` in `shared.json`) stay, and your `orbit-windows.json` is
 never replaced.
+
+The look's settings moved into Herdr's Settings > Look (the orbit card) in the
+release after 0.6.0. On its first start the `orbit` mod carries what you had
+chosen in its own settings over to them (`"orbit.settings"` in `shared.json`
+into `layouts.orbit` in `settings.json`), once: the look stays as it was.
+That needs a Herdr with layout options (0.1.20 has them). On an older one the
+look shows its default density, corners and gap, and keeps your old choices
+in `shared.json` until Herdr is updated.
 
 The themes were called `orbit` and `orbit-*` before; they're named by their
 palettes now (`orbit` is `tokyo-night`). `./install.sh` picks your theme
-again under its new name, so the colours stay; by hand, pick it again in the
-look settings.
+again under its new name, so the colours stay; by hand, pick it again in
+Herdr's Settings.
 
 Version 0.5.0 (after 4: versions have three numbers now) adds the update
 card above, and drops the status bar's "update ready" pill: Herdr shows its
@@ -120,7 +131,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
 - **Background**: a generated space picture (`mods/orbit/backgrounds/`), with
   the sidebar, the pane, its tab row and the status bar as glass over it: the
   theme's surface, a little see-through, over a blurred copy of the picture.
-  A picture of your own can replace it (settings); the glass over it is the
+  A picture of your own can replace it ("Background picture…" in the
+  sidebar's menu; "Generated background" goes back); the glass over it is the
   plain see-through surface, without the blur.
 - **Space colours**: every space gets one of six colours and one of 8 symbols
   from a hash of its repository's name (its origin's, else its main
@@ -154,7 +166,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
     close the pane).
   - `+ >_` opens a new terminal in that pane; `+ ⠿` a "new window" tab with
     the picker (`orbit-add`): a shell, the coding agents installed here,
-    herdr's files, changes and agents, your own list, herdr's settings, and
+    herdr's files, changes and agents, your own list, herdr's settings (at
+    Look), and
     "configure windows…". Type to filter, ↑/↓, Enter, Esc puts back what was
     shown.
   - Your own list is `orbit-windows.json` in herdr-app's home. Each entry is
@@ -175,18 +188,19 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   it; dragged narrower than half its smallest width, it closes. Clicking in
   the panel moves the coloured outline there.
 - **Menus and dialogs** (`orbit-dialogs`): the sidebar's "menu" (search,
-  settings, add machine, new space, the space's rename, worktrees and close,
-  keybinds), a tab's menu, the close dialog, the switcher of recent spaces,
-  the "make tab N" prompt, and the look settings.
-- **Orbit look settings** (`ctrl-,`, or "Orbit look settings" in the
-  picker), a view in the right pane like the picker's others (a second
-  `ctrl-,` shows the one already open): the theme, density
-  (compact, default, comfortable), corners, the gap between the panels, the
-  tab rows at the bottom or on top, notifications (all, or errors only:
-  the others close at once), the terminals' background (clear: the glass
-  shows through; tinted; solid) and the background picture. Corners and
-  gap start on "auto", the density's own. They apply
-  at once and are kept in `shared.json` (`"orbit.settings"`).
+  settings, background picture, add machine, new space, the space's rename,
+  worktrees and close, keybinds), a tab's menu, the close dialog, the
+  switcher of recent spaces, and the "make tab N" prompt.
+- **Settings**: the look's are in Herdr's Settings > Look, in the orbit
+  card (`ctrl-,` opens it there): density (compact, default, comfortable),
+  corners, the gap between the panels, the terminals' background (clear: the
+  glass shows through; tinted; solid), the tab rows at the bottom or on top,
+  notifications (all, or errors only: the others close at once) and the
+  look's update notices. Corners and gap start on "auto", the density's own.
+  They apply at once and are kept in `settings.json` (`layouts.orbit`). The
+  background picture is the sidebar menu's "Background picture…" (Herdr's
+  file picker; "Generated background" goes back), kept in `shared.json`
+  (`"orbit.settings"`).
 - **Status bar** (`orbit-status`): on the left the sidebar toggle, then
   after a thin line the taskbar, then "herdr offline" while the core can't be
   reached and folded tabs; on the right cpu, ram and disk
@@ -209,7 +223,7 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   Mocha, Everforest, Gruvbox Dark, Kanagawa, Nord and Rosé Pine
   (`themes/*.json`, each palette as it is), each with its own six space
   colours. Pick one in
-  the settings or in herdr-app's (any other theme works too: the space
+  Herdr's Settings > Look (any other theme works too: the space
   colours are then its ANSI colours). The terminals' font and text size are
   Herdr's own (its Settings; JetBrains Mono 14 unless you pick others).
 
@@ -228,10 +242,11 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
 | `alt-shift-h`, `alt-shift-l` | move the shown terminal tab to the other pane |
 | `ctrl-tab` | back to the space shown before this one |
 | `ctrl-shift-space` | the recent spaces, most recent first (↑/↓ or Tab, 1-9 or Enter, Esc) |
-| `ctrl-,` | Orbit look settings, in the right pane |
+| `ctrl-,` | Herdr's Settings, at Look (the look's options are in its orbit card) |
 
 They are commands of the `orbit` mod (`orbit.<name>`); its header lists the
-rest (`orbit.split`, `orbit.side-panel`, `orbit.add`, `orbit.window`).
+rest (`orbit.split`, `orbit.side-panel`, `orbit.add`, `orbit.window`,
+`orbit.background`: a picture for the background, from the sidebar menu).
 herdr-app's own keys work as usual for everything else (`ctrl-shift-b` the
 sidebar, `ctrl-shift-l` the layout).
 
@@ -243,9 +258,12 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit` runs `git rev-parse` in each space's folder, so a worktree gets its
   repo's colour; `orbit-sidebar-footer` and `orbit-dialogs` (the menu) run it
   to offer the worktree items.
-- `orbit-dialogs` (the settings), only when you click "background…": opens
-  the system's file picker. The picture you choose is copied (`cp`) into
-  `backgrounds/` in herdr-app's home. Theme buttons run herdr-app's `app.theme`.
+- `orbit`, only when you pick "Background picture…" in the sidebar's menu:
+  opens the system's file picker. The picture you choose is copied (`cp`)
+  into `backgrounds/` in herdr-app's home. Once, after the update that moved
+  the settings, it writes your old choices into `settings.json`
+  (`layouts.orbit`), and when you click "stop notifications" on its update
+  card, it sets the update notices option there.
 - `orbit-add` asks herdr-app which coding agents are installed
   (`knownAgents`), and reads `orbit-windows.json` from herdr-app's home each
   time it shows: what that file lists opens or runs when you pick it (a mod,
@@ -254,8 +272,10 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit-status` reads `/proc/stat`, `/proc/loadavg` and `/proc/meminfo`, and
   runs `df` on your home folder every 30 s.
 - `orbit` reads and writes `layouts/orbit.json` in herdr-app's home: it puts
-  the settings, the shown theme's glass colours, the space's outline colour,
-  the right pane's terminals and views and the side panel's views there.
+  the background picture, the tab rows' place, the shown theme's glass
+  colours, the right pane's terminals and views and the side panel's views
+  there. The rest of the settings are the layout's `options`, applied by
+  Herdr.
 - None of them uses the network.
 
 ## Files
