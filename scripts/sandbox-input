@@ -10,11 +10,12 @@ display; only Python's standard library and libxkbcommon, which sway needs too).
     scripts/sandbox-input do <socket> <command>...
         one call, any number of commands, done in order:
         mousemove X Y | mousedown [B] | mouseup [B] | click [B] | type TEXT
-        key KEY | keydown KEY | keyup KEY | sleep SECONDS
+        key KEY | keydown KEY | keyup KEY | sleep SECONDS | size W H
         X and Y are logical pixels of the display. B: 1 left, 2 middle,
         3 right; click 4 and 5 scroll up and down. KEY: an xkb name, with
         modifiers before it (Escape, ctrl+shift+p). Buttons and keys stay down
         from one call to the next. `type` takes what a US keyboard has.
+        `size`: the display's new size, in logical pixels.
 """
 import ctypes, json, os, socket, struct, sys, threading, time
 
@@ -216,6 +217,8 @@ class Display:
                     self.key(code, False, bit)
             elif word == "type":
                 self.type(words.pop(0))
+            elif word == "size":
+                self.size = (int(words.pop(0)), int(words.pop(0)))
             elif word == "sleep":
                 self.sync()
                 time.sleep(float(words.pop(0)))
