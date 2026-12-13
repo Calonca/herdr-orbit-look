@@ -81,6 +81,12 @@ Scenarios:
           notifications "all" each shows (orbit-toast, the layout's "toast");
           with "errors only" (the layout's option, in settings.json) only
           the error shows, the others close at once
+  spacedrag  reordering spaces in the sidebar: not picked up before 5 px;
+          a pale ghost in the row's place, a copy at the pointer, the bar where
+          it would land; Escape moves nothing; a drop takes the row's place; a
+          repo dragged takes its worktree along; a click still shows a space
+  firstframe  a worktree's row is indented under its repo's in the first
+          frame after switching to another layout and back
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -1865,7 +1871,140 @@ def update_pill(ids):
     check("update", "Herdr's pill showing: the card above it", c and c["y"] + c["h"] * ZOOM <= herdr_pill() - 4, f"{c} pill top {herdr_pill()}")
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("update", update), ("update-pill", update_pill)]
+def worktree_spaces():
+    """A repo, a worktree of it and a plain folder, a space each (made once)."""
+    base = f"{ROOT}/wt"
+    names = {s["name"]: s["id"] for s in json.loads(sb("ls") or "{}").get("spaces", [])}
+    if all(n in names for n in ("wt repo", "wt feature")):
+        return names
+    subprocess.run(["rm", "-rf", base])
+    os.makedirs(f"{base}/repo")
+    g = lambda *a, cwd=f"{base}/repo": subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    g("init", "-q", "-b", "main")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start")
+    g("worktree", "add", "-q", "-b", "feature", f"{base}/feature")
+    for name, folder in [("wt repo", "repo"), ("wt feature", "feature")]:
+        names[name] = do("space.new", {"name": name, "folder": f"{base}/{folder}"}).get("space")
+        time.sleep(0.5)
+    return names
+
+
+def space_rows():
+    """The sidebar's rows (orbit-spaces probe()): {name: {i, y, h, nested, ...}}, and the list's x and width."""
+    p = shared().get("orbit.probe.spaces") or {}
+    return {r["name"]: r for r in p.get("rows", [])}, p
+
+
+def nested_after(rows, kid, main):
+    """The worktree's row is indented, right under its repo's."""
+    k, m = rows.get(kid), rows.get(main)
+    return bool(k and m and k.get("nested") and not m.get("nested") and 0 < k["y"] - m["y"] <= m["h"] + 4)
+
+
+def firstframe(ids):
+    worktree_spaces()
+    rows = lambda: space_rows()[0]
+    check("firstframe", "the worktree indented under its repo", wait(lambda: nested_after(rows(), "wt feature", "wt repo"), 15), str(rows()))
+    for other in ("main", "terminals"):
+        do("layout.switch", {"name": other})
+        if wait(lambda: shared().get("layout") == other, 4):
+            break
+    check("firstframe", "switched away from orbit", shared().get("layout") != "orbit", str(shared().get("layout")))
+    time.sleep(1.5)
+    t0 = time.time() * 1000
+    do("layout.switch", {"name": "orbit"})
+    shot("firstframe-switched")
+    first = wait(lambda: (lambda f: f if f and f.get("n", 0) > t0 else None)(shared().get("orbit.probe.spaces.first")), 6)
+    rows0 = {r["name"]: r for r in (first or {}).get("rows", [])}
+    check("firstframe", "the first frame after the switch has the worktree indented",
+          rows0.get("wt feature", {}).get("nested") is True and rows0.get("wt repo", {}).get("nested") is False, str(first))
+    quiet()
+
+
+def space_names():
+    return [s["name"] for s in json.loads(sb("ls") or "{}").get("spaces", [])]
+
+
+def spacedrag(ids):
+    from PIL import ImageChops
+    worktree_spaces()
+    dragging = lambda: shared().get("orbit.spaces.drag")
+    rows, p = space_rows()
+    wait(lambda: nested_after(space_rows()[0], "wt feature", "wt repo"), 15)
+    rows, p = space_rows()
+    s = SCALE
+    rect = lambda x0, y0, x1, y1: tuple(int(v * s) for v in (x0, y0, x1, y1))
+    mid = lambda r: (int(p["x"] + 40), int(r["y"] + min(r["h"], 27 * ZOOM / 1.15) / 2))
+    before = space_names()
+    a, b = rows["idle"], rows["done"]
+    away()
+    time.sleep(0.5)
+    clean = grab("spacedrag-0")
+    ax, ay = mid(a)
+    bx, by = mid(b)
+    x("mousemove", ax, ay, "sleep", 0.3, "mousedown", 1, "sleep", 0.2, "mousemove", ax, ay + 3, "sleep", 0.3)
+    check("spacedrag", "3 px: not picked up", dragging() is None and not overlays(), str(dragging()))
+    x("mousemove", ax, ay + 9)
+    wait(lambda: overlays() == ["orbit-spaces"], 6)
+    time.sleep(0.6)
+    x("mousemove", bx + 30, by)
+    time.sleep(1)
+    d = dragging()
+    check("spacedrag", "over another row: it would land there", d and (d.get("over") or {}).get("i") == b["i"], str(d and d.get("over")))
+    held = grab("spacedrag-held")
+    os.makedirs(os.environ.get("LOOK_PICS", OUT), exist_ok=True)
+    held.save(f"{os.environ.get('LOOK_PICS', OUT)}/spacedrag-held.png")
+    def contrast(im):
+        g = sorted(im.convert("L").tobytes())
+        return g[-1] - g[len(g) // 2]
+    ghost = rect(p["x"] + 30, a["y"] + 2, p["x"] + p["w"] - 30, a["y"] + a["h"] - 2)
+    ca, cb = contrast(clean.crop(ghost)), contrast(held.crop(ghost))
+    check("spacedrag", "the row it came from: a pale ghost", cb < 0.6 * ca, f"contrast {ca} -> {cb}")
+    gx, gy = bx + 30 - d["grab"]["x"], by - d["grab"]["y"]
+    follow = rect(gx + 4, gy + 2, gx + d["w"] - 4, gy + d["h"] - 2)
+    check("spacedrag", "a copy of the row at the pointer", ImageChops.difference(clean.crop(follow), held.crop(follow)).getbbox() is not None)
+    y = d["over"]["y"]
+    bar = rect(d["x"] + 6, y - 2, d["x"] + d["w"] - 6, y + 2)
+    check("spacedrag", "the bar where it would land", ImageChops.difference(clean.crop(bar), held.crop(bar)).getbbox() is not None, str(y))
+    press_key("Escape")
+    wait(lambda: dragging() is None and overlays() == [], 6)
+    release()
+    time.sleep(1)
+    check("spacedrag", "Escape: nothing moved", dragging() is None and overlays() == [] and space_names() == before, f"{space_names()} {overlays()}")
+    x("mousemove", ax, ay, "sleep", 0.3, "mousedown", 1, "sleep", 0.2, "mousemove", ax, ay + 9)
+    wait(lambda: overlays() == ["orbit-spaces"], 6)
+    time.sleep(0.6)
+    x("mousemove", bx + 30, by)
+    time.sleep(0.8)
+    release()
+    wait(lambda: dragging() is None and overlays() == [], 6)
+    expect = [n for n in before if n != "idle"]
+    expect.insert(b["i"], "idle")
+    check("spacedrag", "dropped on a row: it takes that row's place", wait(lambda: space_names() == expect, 4), f"{space_names()} wanted {expect}")
+    quiet()
+    rows, p = space_rows()
+    r, t = rows["wt repo"], rows[space_names()[0]]
+    before = space_names()
+    rx, ry = mid(r)
+    tx, ty = mid(t)
+    x("mousemove", rx, ry, "sleep", 0.3, "mousedown", 1, "sleep", 0.2, "mousemove", rx, ry - 9)
+    wait(lambda: overlays() == ["orbit-spaces"], 6)
+    time.sleep(0.6)
+    x("mousemove", tx + 30, ty)
+    time.sleep(0.8)
+    release()
+    wait(lambda: dragging() is None and overlays() == [], 6)
+    check("spacedrag", "a repo moved to the top", wait(lambda: space_names()[0] == "wt repo", 4), str(space_names()))
+    check("spacedrag", "its worktree moves with it", wait(lambda: nested_after(space_rows()[0], "wt feature", "wt repo"), 4), str(space_rows()[0]))
+    sel = space_rows()[0]["working"]
+    sx, sy = mid(sel)
+    x("mousemove", sx, sy, "sleep", 0.2, "click", 1)
+    check("spacedrag", "a click without a move still shows the space", wait(lambda: status().get("space") == sel["id"], 3), str(status().get("space")))
+    away()
+    quiet()
+
+
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("firstframe", firstframe)]
 
 
 def main():
