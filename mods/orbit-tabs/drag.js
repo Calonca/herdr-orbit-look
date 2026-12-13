@@ -26,9 +26,9 @@ export function dragged() {
 }
 
 // Where a row's tabs are, for the drag (and tools/regress.py's probe).
-export function publish(row, g, faces, places, gap, drag) {
+export function publish(row, g, faces, places, gap, drag, strip = null) {
   if (g.x === null || (!drag && shared("orbit.probe") !== true)) return;
-  const now = { n: drag?.n ?? 0, x: g.x, y: g.y, w: g.W, h: g.H, line: g.line, band: g.band, top: g.top, gap, low: g.lowTop,
+  const now = { n: drag?.n ?? 0, x: g.x, y: g.y, w: g.W, h: g.H, line: g.line, band: g.band, top: g.top, gap, low: g.lowTop, strip,
     tabs: faces.map((f, i) => ({ key: f.key, label: f.label, x: places[i].x, w: places[i].w, pick: f.drag === null })) };
   const key = `orbit.row.${row}`;
   if (JSON.stringify(shared(key)) !== JSON.stringify(now)) setShared(key, now);

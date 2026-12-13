@@ -9,6 +9,7 @@ import { order, drop, landing } from "./taskbar.js";
 const ICONS = "mods/orbit-status/icons";
 const PINNED = "orbit.pinned";
 const METER = 22;
+const ARROW = 20;
 const METERS = [6, 5, 4];
 
 const POPUPS = {
@@ -180,12 +181,60 @@ export default class OrbitStatus extends View {
     const g = this.drag;
     const mark = g && g.over !== g.from ? landing(ids, pinned, g.from, g.over) : null;
     const set = (v, cx) => { this.drag = v; cx.notify(); };
+    const z = zoom(), bar = (this.bar ??= { scroll: 0, widths: {} });
+    const sized = (k) => (size, cx) => { if (bar[k] !== size.width) { bar[k] = size.width; cx.notify(); } };
+    const over = bar.outer + 0.5 < bar.content;
+    const end = over ? Math.ceil(Math.max(0, bar.content - bar.clip)) : 0;
+    const widths = list.map((s) => bar.widths[s.id]);
+    const known = widths.every((w) => w !== undefined);
+    const gap = known && list.length > 1 ? (bar.content - widths.reduce((a, w) => a + w, 0)) / (list.length - 1) : 4 * z;
+    const places = [];
+    for (const [i, s] of list.entries()) {
+      if (widths[i] === undefined) break;
+      places.push({ x: i ? places[i - 1].x + places[i - 1].w + gap : 0, w: widths[i], id: s.id, name: s.name });
+    }
+    const shown = places.find((p) => list.find((s) => s.id === p.id)?.active);
+    if (over && shown && bar.scrolledTo !== `${shown.id}/${bar.clip}/${bar.content}`) {
+      bar.scrolledTo = `${shown.id}/${bar.clip}/${bar.content}`;
+      bar.scroll = Math.max(Math.ceil(shown.x + shown.w - bar.clip), Math.min(Math.floor(shown.x), bar.scroll));
+    }
+    bar.scroll = Math.round(Math.min(end, Math.max(0, bar.scroll)));
+    probeState({ over, scroll: bar.scroll, end, left: over && bar.scroll > 0, right: over && bar.scroll < end,
+      cards: places.map((p) => ({ name: p.name, x: p.x - bar.scroll, w: p.w })) });
+    const step = (dir) => {
+      const at = bar.scroll;
+      const next = dir > 0 ? places.find((p) => p.x + p.w > at + bar.clip + 0.5) : [...places].reverse().find((p) => p.x < at - 0.5);
+      const to = next ? Math.min(end, Math.max(0, dir > 0 ? Math.ceil(next.x + next.w - bar.clip) : Math.floor(next.x))) : at;
+      bar.scroll = to;
+      return to !== at;
+    };
+    const stop = () => { bar.hold?.cancel(); bar.hold = null; };
+    const repeat = (dir) => (cx) => {
+      if (!step(dir)) { bar.hold = null; return; }
+      cx.notify();
+      bar.hold = cx.timer.after(110, repeat(dir));
+    };
+    const arrow = (dir, on) => h_flex().w(ARROW).h_full().flex_none().items_center().justify_center()
+      .when(on, (el) => el.child(h_flex().id(`taskbar-${dir > 0 ? "right" : "left"}`).w(ARROW - 2).h(26).items_center().justify_center().rounded(5)
+        .hover((st) => st.bg(t.foreground.slice(0, 7) + "24"))
+        .on_mouse_down("left", (_e, cx) => {
+          cx.stop_propagation();
+          stop();
+          if (!step(dir)) return;
+          cx.notify();
+          bar.hold = cx.timer.after(400, repeat(dir));
+        })
+        .on_mouse_up("left", () => stop())
+        .on_hover((h) => { if (!h) stop(); })
+        .on_mouse_move((e) => this.probe(`taskbar-${dir > 0 ? "right" : "left"}`, e?.bounds))
+        .child(svg(`${ICONS}/chevron-${dir > 0 ? "right" : "left"}.svg`).size(14).flex_none().text_color(t.muted))));
     const cards = list.map((s, i) => {
       const symbol = spaceSymbol(s, 14, s.active ? spaceLook(s).color : t.muted, "taskbar");
       const line = (side) => div().absolute().top(4).bottom(4).w(2).rounded(1).bg(t.accent)
         .when(side === "before", (m) => m.left(0)).when(side === "after", (m) => m.right(0));
       if (s.active) { probeColor("taskbar-band", accentBand(spaceLook(s).color)); probeColor("taskbar-text", t.foreground); }
       return h_flex().id(`task-${s.id}`).relative().h(26).px(8).gap(6).flex_none().items_center().rounded(5)
+        .on_size_change((size, cx) => { if (bar.widths[s.id] !== size.width) { bar.widths[s.id] = size.width; cx.notify(); } })
         .text_size(12.5).text_color(s.active ? t.foreground : t.ansi7)
         .when(s.active, (el) => el.bg(accentBand(spaceLook(s).color)))
         .hover((st) => st.bg(t.foreground.slice(0, 7) + "24"))
@@ -216,10 +265,23 @@ export default class OrbitStatus extends View {
         .when(mark?.before === s.id, (el) => el.child(line("before")))
         .when(mark?.after === s.id, (el) => el.child(line("after")));
     });
-    return h_flex().id("taskbar").flex_shrink_1().min_w(0).h_full().gap(4).items_center().overflow_hidden()
+    return h_flex().id("taskbar").flex_shrink_1().min_w(0).h_full().items_center()
+      .on_size_change(sized("outer"))
       .on_hover((h, cx) => { if (!h && this.drag) set(null, cx); })
       .on_mouse_up("left", (_e, cx) => { if (this.drag) set(null, cx); })
-      .children(cards);
+      .when(over, (el) => el.on_scroll_wheel((e, cx) => {
+        const d = Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y;
+        bar.scroll = Math.round(Math.min(end, Math.max(0, bar.scroll - d)));
+        cx.notify();
+      }))
+      .when(over, (el) => el.child(arrow(-1, bar.scroll > 0)))
+      .child(h_flex().id("taskbar-clip").flex_shrink_1().min_w(0).h_full().items_center().overflow_hidden()
+        .on_size_change(sized("clip"))
+        .on_mouse_move((e) => probeBox("orbit.probe.taskbar", "width", "clip", e?.bounds))
+        .child(h_flex().id("taskbar-strip").relative().left(-bar.scroll / z).flex_none().h_full().gap(4).items_center()
+          .on_size_change(sized("content"))
+          .children(cards)))
+      .when(over, (el) => el.child(arrow(1, bar.scroll < end)));
   }
 }
 
@@ -231,4 +293,12 @@ function probeBox(name, edge, key, b) {
   const was = all[key];
   if (was && was.x === b.x && was.y === b.y && was[edge] === b[edge]) return;
   setShared(name, { ...all, [key]: { x: b.x, y: b.y, width: b.width, height: b.height } });
+}
+
+// For the tests: the taskbar's scroll, its arrows, and where its cards are
+// from the left of the part that scrolls, kept while "orbit.probe" is on.
+function probeState(now) {
+  if (shared("orbit.probe") !== true) return;
+  const all = shared("orbit.probe.taskbar") ?? {};
+  if (JSON.stringify(all.state) !== JSON.stringify(now)) setShared("orbit.probe.taskbar", { ...all, state: now });
 }

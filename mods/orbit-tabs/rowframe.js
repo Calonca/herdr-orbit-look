@@ -34,31 +34,77 @@ export function rowGeom(host, L, blockId) {
     lowTop: L.top ? line : band, lowHeight: Math.max(0, H - band - line), x: at?.x ?? null, y: at?.y ?? null };
 }
 
-const PAD = 11, GAP = 4, DOT = 10, ICON = 17, NARROW = 60;
+const PAD = 11, GAP = 4, DOT = 10, ICON = 17, NARROW = 60, ARROW = 20;
 
 // Where each tab of a row is: {x, w} in whole pixels from the row's left edge,
 // by its label alone, so showing another tab moves nothing. Too many for
-// `room`: the widest narrow first, then the row scrolls (`host.scroll`).
+// `room`: the widest narrow first, then the row scrolls (`host.scroll`)
+// between two arrows, `lead` wide each.
 export function tabPlaces(host, g, faces, room, shownAt) {
   const natural = faces.map((f) => g.px(2 * PAD + (f.dot || f.ring ? DOT : 0) + (f.icon ? ICON : 0) + (f.after ? 15 : 0))
     + (f.field ? g.px(f.field) : g.snap((host.texts?.[f.key] ?? 7.4 * g.z * f.label.length) + 1)));
   const gap = g.px(GAP), gaps = gap * Math.max(0, faces.length - 1);
   const wide = (i, cap) => (faces[i].field ? natural[i] : Math.min(natural[i], cap));
   const sum = (cap) => natural.reduce((a, _w, i) => a + wide(i, cap), 0) + gaps;
-  let cap = Math.max(0, ...natural);
-  while (cap > g.px(NARROW) && sum(cap) > room) cap = g.snap(cap - 1);
+  const fit = (room) => {
+    let cap = Math.max(0, ...natural);
+    while (cap > g.px(NARROW) && sum(cap) > room) cap = g.snap(cap - 1);
+    return cap;
+  };
+  let cap = fit(room);
+  const lead = sum(cap) > room ? g.px(ARROW) : 0;
+  if (lead) { room = Math.max(g.px(NARROW), room - 2 * lead); cap = fit(room); }
   const total = sum(cap), over = Math.max(0, total - room);
   let x = 0;
   const places = natural.map((_w, i) => { const p = { x, w: wide(i, cap) }; x += p.w + gap; return p; });
   const shown = places[shownAt];
-  if (shown && host.scrolledTo !== `${faces[shownAt].key}/${room}`) {
-    host.scrolledTo = `${faces[shownAt].key}/${room}`;
+  if (shown && host.scrolledTo !== `${faces[shownAt].key}/${room}/${total}`) {
+    host.scrolledTo = `${faces[shownAt].key}/${room}/${total}`;
     host.scroll = Math.max(shown.x + shown.w - room, Math.min(shown.x, host.scroll ?? 0));
   }
   host.scroll = g.snap(Math.min(over, Math.max(0, host.scroll ?? 0)));
-  return { places: places.map((p) => ({ x: p.x - host.scroll, w: p.w })), width: Math.min(total, room), over, gap };
+  host.strip = { places, room, over };
+  return { places: places.map((p) => ({ x: lead + p.x - host.scroll, w: p.w })), width: Math.min(total, room), over, gap, lead };
 }
 
+
+// The row scrolled by one tab: until the next one hidden on that side is whole.
+export function stepTabs(host, g, dir) {
+  const s = host.strip;
+  if (!s) return false;
+  const at = host.scroll ?? 0;
+  const next = dir > 0 ? s.places.find((p) => p.x + p.w > at + s.room + 0.5) : [...s.places].reverse().find((p) => p.x < at - 0.5);
+  if (!next) return false;
+  const to = g.snap(Math.min(s.over, Math.max(0, dir > 0 ? next.x + next.w - s.room : next.x)));
+  if (to === at) return false;
+  host.scroll = to;
+  return true;
+}
+
+// An arrow at one end of a scrolling row, in its slot `w` wide: a press
+// scrolls by one tab, held it goes on.
+function arrow(host, g, t, L, id, dir, w, on) {
+  const px = (v) => v / g.z;
+  const stop = () => { host.hold?.cancel(); host.hold = null; };
+  const step = (cx) => {
+    if (!stepTabs(host, g, dir)) { host.hold = null; return; }
+    cx.notify();
+    host.hold = cx.timer.after(110, step);
+  };
+  return h_flex().absolute().top(0).w(px(w)).h_full().items_center().justify_center()
+    .when(on, (el) => el.child(h_flex().id(id).w(px(w - g.px(2))).h(px(g.px(26))).items_center().justify_center().rounded(Math.min(6, L.radius))
+      .hover((s) => s.bg(t.foreground.slice(0, 7) + "0f"))
+      .on_mouse_down("left", (_e, cx) => {
+        cx.stop_propagation();
+        stop();
+        if (!stepTabs(host, g, dir)) return;
+        cx.notify();
+        host.hold = cx.timer.after(400, step);
+      })
+      .on_mouse_up("left", () => stop())
+      .on_hover((h) => { if (!h) stop(); })
+      .child(svg(`mods/orbit-tabs/chevron-${dir > 0 ? "right" : "left"}.svg`).size(12).flex_none().text_color(t.muted))));
+}
 export function rulers(host, faces) {
   // An element half a pixel wide is laid out one screen pixel wide.
   const dot = div().id("ruler-dot").absolute().left(0).top(0).w(0.51 / zoom()).h(0).on_size_change((size, cx) => {
@@ -169,11 +215,11 @@ export function tabRow(host, t, L, o) {
   const tailW = host.tailW ?? g.px(96), endW = host.endW ?? g.px(40);
   const shownAt = o.faces.findIndex((f) => f.key === o.shown);
   const room = Math.max(g.px(NARROW), g.W - tailW - endW - g.curve);
-  const { places, width, over, gap } = tabPlaces(host, g, o.faces, room, shownAt);
-  publish(o.row, g, o.faces, places, gap, drag);
+  const { places, width, over, gap, lead } = tabPlaces(host, g, o.faces, room, shownAt);
+  publish(o.row, g, o.faces, places, gap, drag, { lead, width, over, scroll: host.scroll });
   const shown = shownAt < 0 ? null : places[shownAt];
-  const clipped = shown && (shown.x + shown.w > 0 && shown.x < width)
-    ? { x: Math.max(0, shown.x), w: Math.min(shown.x + shown.w, width) - Math.max(0, shown.x) } : null;
+  const clipped = shown && (shown.x + shown.w > lead && shown.x < lead + width)
+    ? { x: Math.max(lead, shown.x), w: Math.min(shown.x + shown.w, lead + width) - Math.max(lead, shown.x) } : null;
   const ghost = mine ? o.faces.findIndex((f) => f.key === drag.key) : -1;
 
   const tabs = o.faces.map((f, i) => {
@@ -187,21 +233,24 @@ export function tabRow(host, t, L, o) {
       .when(isGhost && !on, (el) => el.bg(grey(t.foreground) + "18"))
       .children(face(f, color, on ? t.foreground : t.muted, { ghost: isGhost, field: f.field ? o.field(f) : null }));
     const el = o.drag.tab(o.wire(pill, f, i), f, i, p);
-    return div().absolute().left(px(p.x)).top(0).w(px(p.w)).h_full().child(el);
+    return div().absolute().left(px(p.x - lead)).top(0).w(px(p.w)).h_full().child(el);
   });
 
-  const low = div().absolute().left(0).w(px(g.W)).top(px(g.lowTop)).h(px(g.lowHeight));
+  const low = div().id(`d-low-${o.row}`).absolute().left(0).w(px(g.W)).top(px(g.lowTop)).h(px(g.lowHeight))
+    .when(over > 0, (el) => el.on_scroll_wheel((e, cx) => {
+      const d = Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y;
+      host.scroll = g.snap(Math.min(over, Math.max(0, (host.scroll ?? 0) - d)));
+      cx.notify();
+    }));
+  const arrows = lead ? [arrow(host, g, t, L, `d-arrow-${o.row}-left`, -1, lead, host.scroll > 0).left(0),
+    arrow(host, g, t, L, `d-arrow-${o.row}-right`, 1, lead, host.scroll < over).left(px(lead + width))] : [];
   return [
     rulers(host, o.faces),
     div().absolute().left(0).w(px(g.W)).top(px(g.top ? g.H - g.band : 0)).h(px(g.band)).bg(t.surface.slice(0, 7) + "9e"),
     ...outline(g, { shown: clipped, line: o.line, low: o.low, ghost: ghost >= 0 && ghost === shownAt }),
-    low.child(div().id(`d-tabs-${o.row}`).absolute().left(0).top(0).w(px(width)).h_full().overflow_hidden().children(tabs)
-      .when(over > 0, (el) => el.on_scroll_wheel((e, cx) => {
-        const d = Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y;
-        host.scroll = g.snap(Math.min(over, Math.max(0, (host.scroll ?? 0) - d)));
-        cx.notify();
-      })))
-      .child(measured(host, "tailW", `d-tail-${o.row}`).absolute().left(px(width)).top(0).pl(6).child(o.tail ?? div()))
+    low.child(div().id(`d-tabs-${o.row}`).absolute().left(px(lead)).top(0).w(px(width)).h_full().overflow_hidden().children(tabs))
+      .children(arrows)
+      .child(measured(host, "tailW", `d-tail-${o.row}`).absolute().left(px(width + 2 * lead)).top(0).pl(6).child(o.tail ?? div()))
       .child(measured(host, "endW", `d-end-${o.row}`).absolute().right(0).top(0).child(o.end ?? div())),
   ];
 }

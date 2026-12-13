@@ -4,6 +4,10 @@ The top entry's bullets are the release notes: `tools/release.sh` publishes
 them, and the look's update card shows them. Older notes are on the
 [releases page](https://github.com/Calonca/herdr-orbit-look/releases).
 
+## Unreleased
+
+- **Rows that overflow scroll.** A tab row with more tabs than fit, and a taskbar with more cards than fit, scroll with the mouse wheel (up and down or sideways) while the pointer is over them. A small arrow shows at an end where something is hidden; a click scrolls by one, held it goes on. The shown tab or space is scrolled into view.
+
 ## 0.7.0
 
 - **Settings in Herdr's Settings.** Density, corners, gap, terminal background, tab rows, notifications and update notices are in the orbit card of Settings > Look (`ctrl-,`). Your choices are carried over; the look's own settings tab is gone.
