@@ -7,7 +7,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { look, glass, spaceLook, probeColor, accentBand } from "./look.js";
 import { backdrop, orbitPlace, orbitRadius, zoom, viewport } from "./glass.js";
 import { spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, props, focused } from "herdr";
-import { DRAG, START, GHOST, DragLayer, dragging, pointer, face, shape } from "./drag.js";
+import { DRAG, START, GHOST, DragLayer, dragging, pointer, face, shape, slots } from "./drag.js";
 
 function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
@@ -424,7 +424,7 @@ export default class Spaces extends View {
     for (const { key, r } of this.items) {
       const h = this.heights[key] ?? 0;
       if (r) {
-        const row = { i: r.i, id: r.w.id, name: r.w.name, nested: Boolean(r.tree), y, h, end: y + h };
+        const row = { i: r.i, id: r.w.id, name: r.w.name, m: r.w.machine ?? null, repo: r.g?.repo ?? null, nested: Boolean(r.tree), y, h, end: y + h };
         if (row.nested && block) block.end = y + h;
         else block = row;
         rows.push(row);
@@ -443,9 +443,9 @@ export default class Spaces extends View {
     if (!mine) return;
     const z = zoom(), f = focused();
     setShared(DRAG, {
-      n: Date.now(), id: p.r.w.id, from: p.r.i, at, grab: p.grab, x: p.bounds.x, w: p.bounds.width, h: p.bounds.height,
-      top: place.y, bottom: place.y + this.own.height, gap: z,
-      rows: this.rects(p.bounds.y - mine.y).map(({ i, y, h, end }) => ({ i, y, h, end })),
+      n: Date.now(), id: p.r.w.id, at, grab: p.grab, x: p.bounds.x, w: p.bounds.width, h: p.bounds.height,
+      top: place.y, bottom: place.y + this.own.height,
+      slots: slots(this.rects(p.bounds.y - mine.y), p.r.w.id, z),
       color: spaceLook(p.r.w).color, m: this.metrics(), radius: R,
       face: { g: p.r.g, tree: p.r.tree, kids: p.r.kids }, over: null,
       back: f?.pane ? { pane: f.pane } : f?.terminal ? { terminal: f.terminal } : null,

@@ -1,3 +1,19 @@
+// Reordering spaces in the list, as orbit-tabs drags a tab (its drag.js): a
+// press on a row and a move of START px pick it up. While it lasts, shared
+// "orbit.spaces.drag" says which space and where it would land; its row (and a
+// repo's worktrees) is drawn at GHOST. A see-through window over everything
+// (DragLayer) draws the copy that follows the pointer and the bar where it
+// would land: a mod hears no pointer outside its own elements. The bar is only
+// ever where the move is allowed (slots). Escape, a press, or the pointer
+// leaving the window ends it with nothing moved; the release moves the space
+// (space.move).
+
+import { div } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { props, shared, setShared, openOverlay, closeOverlay, run, theme, spaces } from "herdr";
+import { spaceSymbol } from "./look.js";
+import { zoom, viewport } from "./glass.js";
+
 export const DRAG = "orbit.spaces.drag";
 
 export const START = 5;
@@ -40,16 +56,31 @@ export function face({ w, g, tree, kids }, t, m) {
 }
 
 // Where the dragged row would land with the pointer at `p` (window pixels):
-// the row under it, {i, y} (that space's index, the bar's middle), or null.
-// Above the row it came from, the bar is over the row; below, under it and
-// the worktrees shown with it.
+// the slot nearest to it ({index, y}: space.move's index, the bar's middle),
+// or null outside the list or at the row's own place.
 export function landing(d, p) {
   if (p.x < d.x || p.x > d.x + d.w || p.y < d.top || p.y > d.bottom) return null;
-  const r = d.rows.find((r) => p.y >= r.y && p.y < r.y + r.h + d.gap);
-  if (!r || r.i === d.from) return null;
-  return { i: r.i, y: Math.round(r.i < d.from ? r.y - d.gap / 2 : r.end + d.gap / 2) };
+  let best = null;
+  for (const s of d.slots) if (!best || Math.abs(s.y - p.y) < Math.abs(best.y - p.y)) best = s;
+  return best && !best.noop ? { index: best.index, y: best.y } : null;
 }
 
+
+// The places a row may land, from the rows in window pixels (Spaces.rects):
+// {y, index, noop}. A space or repo goes between the groups of its machine
+// (before a repo's row or after its last worktree), a worktree only among its
+// own repo's worktrees, where its order is that of the spaces (space.move).
+// `noop`: next to where it is now.
+export function slots(rows, id, gap) {
+  const me = rows.find((r) => r.id === id);
+  if (!me) return [];
+  const peers = rows.filter((r) => r.m === me.m && r.nested === me.nested && (!me.nested || r.repo === me.repo));
+  const index = (t) => (t > me.i ? t - 1 : t) + 1;
+  const out = peers.map((r, n) => ({ y: r.y - gap / 2, index: index(r.i), noop: r.id === id || peers[n - 1]?.id === id }));
+  const last = peers[peers.length - 1];
+  out.push({ y: (me.nested ? last.y + last.h : last.end) + gap / 2, index: index(last.i + 1), noop: last.id === id });
+  return out.map((s) => ({ ...s, y: Math.round(s.y) }));
+}
 export class DragLayer {
   init(_props, cx) {
     this.d = shared(DRAG);
@@ -81,7 +112,7 @@ export class DragLayer {
     const d = this.d;
     setShared(DRAG, null);
     if (d?.back) run("pane.focus", d.back);
-    if (d && drop) run("space.move", { id: d.id, index: drop.i + 1 });
+    if (d && drop) run("space.move", { id: d.id, index: drop.index });
     if (props()?.overlay) closeOverlay(props().overlay);
   }
 
@@ -110,8 +141,3 @@ export class DragLayer {
       .when(Boolean(over), (el) => el.child(div().absolute().left(px(d.x + 4 * z)).top(px(over.y - z)).w(px(d.w - 8 * z)).h(2).rounded(1).bg(d.color)));
   }
 }
-import { viewport, zoom } from "./glass.js";
-import { spaceSymbol } from "./look.js";
-import { closeOverlay, openOverlay, props, run, setShared, shared, spaces, theme } from "herdr";
-import { h_flex } from "gpui-base";
-import { div } from "gpui-kit";
