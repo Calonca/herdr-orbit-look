@@ -150,7 +150,9 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   one with the keys in the space's colour, and its tab row as the bottom of
   that outline, the shown tab a folder tab open into the content. Each tab has
   its program's icon and its agent's state (working yellow, blocked red, done
-  green).
+  green). Too many tabs for the row: they narrow, then the row scrolls with
+    the wheel; an arrow at an end where tabs are hidden scrolls by one (held,
+    it goes on), and the shown tab is always scrolled into view.
   - The left pane shows the space's own tabs (the space's symbol and name
     are in the status bar's taskbar). The right pane, beside it, holds terminals and views of its own,
     per space; the split toggle at the left row's right end shows it or puts
@@ -217,6 +219,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
     another to move it there (it's pinned then). A pinned card has a pin after
     its name. An unpinned space leaves once
     its agents are idle. Pins are kept in `shared.json` (`"orbit.pinned"`).
+    Too many cards: the taskbar scrolls as a tab row does (wheel, arrows, the
+    shown space in view).
   - cpu, ram and disk open a popup with the details above them (each core,
     the load; used, available, swap; the filesystem); a second click closes
     it, and "open in pane ⇥" opens the same view in the right pane.

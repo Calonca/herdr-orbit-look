@@ -91,6 +91,12 @@ Scenarios:
           its new place among them holds
   firstframe  a worktree's row is indented under its repo's in the first
           frame after switching to another layout and back
+  overflow  a tab row of twenty tabs and a taskbar of fourteen pinned
+          spaces scroll: the shown one in view (also after another is shown
+          from the hidden end, and in a narrower window); an arrow press
+          scrolls by about one, held it goes on; the wheel, up and down or
+          sideways, scrolls; an arrow only where something is hidden; a row
+          of three and a taskbar that fits: no arrows, nothing moved
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -2081,7 +2087,186 @@ def spacerules(ids):
           rows[second["name"]]["y"] < rows[first["name"]]["y"] and rows[second["name"]]["nested"], str(rows))
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
+PINS = """import { View, div } from "gpui-kit";
+import { props, setShared } from "herdr";
+// tools/regress.py overflow: these spaces pinned, the status bar's probe empty.
+export default class Pins extends View {
+  init() { setShared("orbit.probe.status", {}); setShared("orbit.pinned", props()?.ids ?? []); }
+  render() { return div(); }
+}
+"""
+
+
+def pins(helper, space_ids):
+    """Pins those spaces, from a view opened in the `helper` space."""
+    os.makedirs(f"{HOME}/mods/regress-pins", exist_ok=True)
+    open(f"{HOME}/mods/regress-pins/main.js", "w").write(PINS)
+    open(f"{HOME}/mods/regress-pins/mod.json", "w").write('{ "place": "none" }')
+    time.sleep(0.5)
+    tab = do("tab.new", {"space": helper, "mod": "regress-pins", "props": {"ids": space_ids}}).get("tab")
+    wait(lambda: shared().get("orbit.pinned") == space_ids and not shared().get("orbit.probe.status"))
+    time.sleep(1)
+    do("tab.close", {"id": tab, "confirmed": True})
+    quiet()
+
+
+def inside(b, box):
+    return b["x"] >= box["x"] - 1 and b["x"] + b["width"] <= box["x"] + box["width"] + 1
+
+
+def overflow(ids):
+    """Too many tabs in a row, too many cards in the taskbar: each scrolls."""
+    for _ in range(4):
+        if not overlays():
+            break
+        x("key", "Escape")
+        wait(lambda: not overlays(), 0.5)
+    overflow_tabs(ids)
+    overflow_bar(ids)
+
+
+def overflow_tabs(ids):
+    S = "overflow"
+    select(ids["shown"][0])
+    one = wait(lambda: (lambda v: v if v and v.get("strip") else None)(rows()["left"]), 6)
+    check(S, "a row that fits: no arrows, no scroll, the first tab at the pane's edge",
+          one and one["strip"]["lead"] == 0 and one["strip"]["over"] == 0 and one["tabs"][0]["x"] == 0, str(one))
+    sid = row_space("overflow", left=20)
+    try:
+        strip = lambda: (rows()["left"] or {}).get("strip") or {}
+        seen = lambda t, s: t["x"] >= s["lead"] - 0.5 and t["x"] + t["w"] <= s["lead"] + s["width"] + 0.5
+        shown = lambda: shared().get("orbit.sides", {}).get("last", {}).get(sid)
+        shown_seen = lambda: (lambda r, k: r and any(t["key"] == k and seen(t, r["strip"]) for t in r["tabs"]))(rows()["left"], shown())
+        r = wait(lambda: (lambda v: v if v and len(v["tabs"]) == 20 and (v.get("strip") or {}).get("over", 0) > 0 else None)(rows()["left"]), 12)
+        check(S, "twenty tabs: the row scrolls, an arrow's place at each end", r and r["strip"]["lead"] > 0, str(r and r.get("strip")))
+        if not r:
+            return
+        time.sleep(1)
+        r = rows()["left"]
+        check(S, "the shown tab is in view", shown_seen(), f"{shown()} {r['strip']}")
+        y = at_tab(r, r["tabs"][0])[1]
+        lead, width = r["strip"]["lead"], r["strip"]["width"]
+        left_arrow, right_arrow, middle = (r["x"] + lead / 2, y), (r["x"] + lead * 1.5 + width, y), (int(r["x"] + lead + width / 2), int(y))
+        click(*left_arrow)
+        away()
+        time.sleep(0.5)
+        before, after = r["strip"]["scroll"], strip().get("scroll")
+        widths = [t["w"] for t in r["tabs"]]
+        check(S, "the left arrow scrolls back by about one tab", after is not None and 0 < before - after <= max(widths) + r["gap"] + 1,
+              f"{before} -> {after}, tabs {max(widths)} wide")
+        shot("overflow-tabs-middle")
+        x("mousemove", "--window", win(), *middle)
+        x(*["click", 4] * 40)
+        time.sleep(0.5)
+        check(S, "the wheel scrolls it to the start", strip().get("scroll") == 0, str(strip()))
+        x("click", 7, "click", 7, "click", 7)
+        time.sleep(0.5)
+        check(S, "a sideways wheel scrolls it on", strip().get("scroll", 0) > 0, str(strip()))
+        x(*["click", 6] * 40)
+        away()
+        time.sleep(0.5)
+        check(S, "and back to the start", strip().get("scroll") == 0, str(strip()))
+        shot("overflow-tabs-start")
+        x("mousemove", "--window", win(), *[int(v) for v in right_arrow], "mousedown", 1, "sleep", 1.2, "mouseup", 1)
+        away()
+        time.sleep(0.5)
+        check(S, "the right arrow held down goes on, several tabs", strip().get("scroll", 0) > 3 * (min(widths) + r["gap"]), str(strip()))
+        x("mousemove", "--window", win(), *middle)
+        x(*["click", 4] * 40)
+        away()
+        time.sleep(0.5)
+        keys = keys_of("left")
+        do("tab.select", {"id": keys[-2]})
+        wait(lambda: shown() == keys[-2], 4)
+        time.sleep(0.8)
+        check(S, "a tab at the hidden end shown: it comes into view", shown() == keys[-2] and shown_seen(), f"{shown()} {strip()}")
+        do("tab.select", {"id": keys[1]})
+        wait(lambda: shown() == keys[1], 4)
+        time.sleep(0.8)
+        check(S, "and one at the other end", shown() == keys[1] and shown_seen(), f"{shown()} {strip()}")
+        do("tab.select", {"id": keys[12]})
+        time.sleep(0.8)
+        resize_window(W - 300, H)
+        r2 = wait(lambda: (lambda v: v if v and v["w"] < r["w"] - 100 else None)(rows()["left"]), 6)
+        time.sleep(0.5)
+        check(S, "a narrower window: the shown tab is still in view", r2 and shown_seen(), f"{shown()} {strip()}")
+    finally:
+        resize_window()
+        do("space.close", {"id": sid, "confirmed": True})
+        select(ids["shown"][0])
+
+
+def overflow_bar(ids):
+    S = "overflow"
+    made = []
+    helper = do("space.new", {"name": "overflow helper", "folder": "/tmp"}).get("space")
+    time.sleep(1)
+    bar = lambda: shared().get("orbit.probe.taskbar", {})
+    state = lambda: bar().get("state") or {}
+    card = lambda name: next((c for c in state().get("cards", []) if c["name"] == name), None)
+    seen = lambda c: c and c["x"] >= -0.5 and c["x"] + c["w"] <= bar()["clip"]["width"] + 0.5
+    arrows = lambda: (state().get("left"), state().get("right"))
+    try:
+        pins(helper, [])
+        select(ids["shown"][0])
+        cards()
+        check(S, "a taskbar that fits: no arrows, no scroll", arrows() == (False, False) and not state().get("over"), str(state()))
+        for i in range(14):
+            made.append(do("space.new", {"name": f"overflow space {i:02}", "folder": "/tmp"}).get("space"))
+            time.sleep(0.3)
+        pins(helper, made)
+        select(ids["shown"][0])
+        time.sleep(0.5)
+        _, p = cards()
+        check(S, "fourteen pinned spaces: the taskbar scrolls, the shown space in view, the left arrow",
+              state().get("over") and seen(card("shown")) and arrows()[0] is True, str(state()))
+        if "taskbar-left" not in p or not card("shown"):
+            return
+        shot("overflow-bar")
+        was = card("shown")["x"]
+        click(*centre(p["taskbar-left"]))
+        away()
+        time.sleep(0.5)
+        moved = card("shown")["x"] - was
+        check(S, "the left arrow scrolls back by about one card", 0 < moved <= 200 * ZOOM + 10, f"moved {moved}")
+        check(S, "now both arrows", arrows() == (True, True), str(arrows()))
+        shot("overflow-bar-middle")
+        middle = (int(bar()["clip"]["x"] + bar()["clip"]["width"] / 2), int(bar_y()))
+        x("mousemove", "--window", win(), *middle)
+        x(*["click", 4] * 60)
+        away()
+        time.sleep(0.5)
+        check(S, "the wheel scrolls it to the start", state().get("scroll") == 0 and card("overflow space 00")["x"] == 0, str(state().get("scroll")))
+        check(S, "at the start, only the right arrow", arrows() == (False, True), str(arrows()))
+        shot("overflow-bar-start")
+        select(made[-1])
+        time.sleep(0.5)
+        check(S, "a space at the hidden end shown: it comes into view", seen(card("overflow space 13")), str(card("overflow space 13")))
+        x("mousemove", "--window", win(), *middle)
+        x(*["click", 6] * 60)
+        away()
+        time.sleep(0.5)
+        check(S, "a sideways wheel scrolls it back to the start", state().get("scroll") == 0, str(state().get("scroll")))
+        _, p = cards()
+        if "taskbar-right" in p:
+            x("mousemove", "--window", win(), *[int(v) for v in centre(p["taskbar-right"])], "mousedown", 1, "sleep", 1.2, "mouseup", 1)
+            away()
+            time.sleep(0.5)
+            gone = [i for i in range(14) if not seen(card(f"overflow space {i:02}"))]
+            check(S, "the right arrow held down goes on, several cards", len([i for i in gone if i < 7]) >= 3, f"out of view: {gone}")
+        x("mousemove", "--window", win(), *middle)
+        x(*["click", 7] * 60)
+        away()
+        time.sleep(0.5)
+        check(S, "at the end, only the left arrow", arrows() == (True, False), str(state()))
+    finally:
+        pins(helper, [])
+        for sid in made + [helper]:
+            do("space.close", {"id": sid, "confirmed": True})
+        select(ids["shown"][0])
+
+
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
 
 
 def main():

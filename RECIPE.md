@@ -35,12 +35,14 @@ sees.
   terminals and views put there, per space.
 - **The tab row** is the bottom of a pane's outline. The shown tab is a folder
   tab cut out of the line; nothing in the row moves when another tab is shown.
+  Too many tabs: they narrow, then the row scrolls between two arrows' places,
+  each arrow there only while tabs are hidden on its side.
   After the tabs: `+ >_` (a shell) and `+ ⠿` (the "what should this window
   show?" picker).
 - **Side panel**, hidden at first: views (files, changes, agents), framed like
   a pane.
 - **Status bar**: the sidebar toggle, the taskbar (a card per pinned, shown or
-  active space), cpu, ram and disk (a bar per machine; a click opens the
+  active space; it scrolls like a tab row when too full), cpu, ram and disk (a bar per machine; a click opens the
   details), the clock.
 - **Dialogs**: close, switcher, "make tab N", menus, the update card.
 

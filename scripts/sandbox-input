@@ -12,7 +12,7 @@ display; only Python's standard library and libxkbcommon, which sway needs too).
         mousemove X Y | mousedown [B] | mouseup [B] | click [B] | type TEXT
         key KEY | keydown KEY | keyup KEY | sleep SECONDS | size W H
         X and Y are logical pixels of the display. B: 1 left, 2 middle,
-        3 right; click 4 and 5 scroll up and down. KEY: an xkb name, with
+        3 right; click 4 and 5 scroll up and down, 6 and 7 left and right. KEY: an xkb name, with
         modifiers before it (Escape, ctrl+shift+p). Buttons and keys stay down
         from one call to the next. `type` takes what a US keyboard has.
         `size`: the display's new size, in logical pixels.
@@ -152,10 +152,10 @@ class Display:
         self.send(self.pointer, 4)
 
     def click(self, b):
-        if b in (4, 5):
-            way = 1 if b == 5 else -1
+        if b in (4, 5, 6, 7):
+            way = 1 if b in (5, 7) else -1
             self.send(self.pointer, 5, 0)
-            self.send(self.pointer, 7, self.now(), 0, way * 15 * 256, way)
+            self.send(self.pointer, 7, self.now(), int(b >= 6), way * 15 * 256, way)
             self.send(self.pointer, 4)
         else:
             self.button(b, True)
