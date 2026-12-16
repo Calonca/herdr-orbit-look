@@ -7,7 +7,7 @@ This is an unofficial layout. It is not affiliated with or endorsed by Herdr.
 It uses only what herdr-app offers to everyone (a layout, mods and a theme)
 and doesn't change the app. Needs herdr-app 0.1.20 or later (its layout options hold the look's settings).
 
-**Version 0.7.0**. See [Updating](#updating).
+**Version 0.8.0**. See [Updating](#updating).
 
 ![Orbit: the sidebar, two panes with the picker open in the right one, the taskbar with a pinned space](preview.png)
 
