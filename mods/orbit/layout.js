@@ -1,4 +1,4 @@
-import { shared, setShared, theme, appHome, readTextFile, writeTextFile, layout, run, panes, spaces, settings as appSettings } from "herdr";
+import { shared, setShared, theme, appHome, exec, readTextFile, writeTextFile, layout, run, notify, panes, spaces, settings as appSettings } from "herdr";
 import * as herdr from "herdr";
 import { state as sidesState, termChild, PICK } from "./sides.js";
 import { glass, find, LINE, PANEL_DRAG_MIN, GENERATED } from "./look.js";
@@ -223,11 +223,27 @@ export function lookOf(o = options(), s = settings()) {
   const number = (v) => (/^\d+$/.test(v ?? "") ? Number(v) : null);
   const radius = number(o.corners) ?? d.radius;
   const gap = o.gap === "none" ? 0 : number(o.gap) ?? d.gap;
-  const background = s.background ? { image: s.background, blur: null } : GENERATED;
+  const made = shared(BLUR);
+  const background = s.background ? { image: s.background, blur: null, ...(made?.image === s.background ? made : {}) } : GENERATED;
   return { ...d, radius, gap, small: Math.min(4, radius), top: o.tabs === "top", background, opacity: OPACITY[o.terminal] ?? 0, picked: s.background };
 }
 
-const PLACED = ["left-tabs", "right-tabs", "panel-tabs"];
+// The blurred copy of the person's own picture (blur.py), for the glass:
+// { image, blur, width, height }, or { image, problem } when none could be made.
+export const BLUR = "orbit.blur";
+
+export async function blurBackground() {
+  const image = settings().background;
+  if (!image) return;
+  const r = await exec("python3", [`${appHome()}/mods/orbit/blur.py`, appHome(), image]).catch((e) => ({ code: 1, stderr: String(e?.message ?? e) }));
+  const next = r.code === 0 ? { image, ...JSON.parse(r.stdout) } : { image, problem: r.stderr.trim().split("\n").pop() };
+  const was = shared(BLUR);
+  if (JSON.stringify(was) === JSON.stringify(next)) return;
+  setShared(BLUR, next);
+  if (next.problem) notify({ title: "The background isn't blurred", body: next.problem, level: "warning" });
+}
+
+const PLACED = ["left-tabs", "right-tabs", "panel-tabs", "left-mid", "right-mid", "panel-mid"];
 
 const zoom = () => appSettings()?.zoom || 1;
 function viewport() {

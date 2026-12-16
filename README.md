@@ -133,8 +133,9 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   the sidebar, the pane, its tab row and the status bar as glass over it: the
   theme's surface, a little see-through, over a blurred copy of the picture.
   A picture of your own can replace it ("Background picture…" in the
-  sidebar's menu; "Generated background" goes back); the glass over it is the
-  plain see-through surface, without the blur.
+  sidebar's menu; "Generated background" goes back); its blurred copy is made once with
+  Pillow, ImageMagick or ffmpeg, whichever is there. With none of them the
+  glass is the plain see-through surface, and a notice says so.
 - **Space colours**: every space gets one of six colours and one of 8 symbols
   from a hash of its repository's name (its origin's, else its main
   checkout's folder), so the same repo on another machine and every worktree
@@ -294,6 +295,9 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit` runs `git rev-parse` in each space's folder, so a worktree gets its
   repo's colour; `orbit-sidebar-footer` and `orbit-dialogs` (the menu) run it
   to offer the worktree items.
+- `orbit` runs `mods/orbit/blur.py` (python3) when the background is a
+  picture of yours: it keeps a small blurred copy in `data/orbit-blur/` in
+  herdr-app's home.
 - `orbit`, only when you pick "Background picture…" in the sidebar's menu:
   opens the system's file picker. The picture you choose is copied (`cp`)
   into `backgrounds/` in herdr-app's home. Once, after the update that moved

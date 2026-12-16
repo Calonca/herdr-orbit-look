@@ -105,6 +105,8 @@ Scenarios:
           broken file keeps the bar and says so, a wrong name is said and the
           rest shown; install.sh run again and update.py's own update keep
           the file and the mod's folder, and the widget is back in the bar
+  blur    a background picture of the person's own gets a blurred copy, and
+          it is what a pane shows behind its content
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -1833,6 +1835,42 @@ def bar(ids):
     quiet(1)
 
 
+EMPTY = """import { View, div } from "gpui-kit";
+// tools/regress.py blur: nothing but what is behind it.
+export default class Empty extends View {
+  render() { return div(); }
+}
+"""
+
+
+def blur(ids):
+    from PIL import Image, ImageStat
+    subprocess.run(["rm", "-rf", f"{HOME}/data/orbit-blur"])
+    os.makedirs(f"{HOME}/backgrounds", exist_ok=True)
+    Image.effect_noise((800, 500), 120).convert("RGB").save(f"{HOME}/backgrounds/regress.png")
+    os.makedirs(f"{HOME}/mods/regress-empty", exist_ok=True)
+    open(f"{HOME}/mods/regress-empty/main.js", "w").write(EMPTY)
+    open(f"{HOME}/mods/regress-empty/mod.json", "w").write('{ "place": "none" }\n')
+    select(ids["shown"][0])
+    tab = do("tab.new", {"mod": "regress-empty"}).get("tab")
+    do('orbit.background {"picture":"backgrounds/regress.png"}')
+    made = wait(lambda: (lambda b: b if b.get("image") == "backgrounds/regress.png" and b.get("blur") else None)(shared().get("orbit.look", {}).get("background", {})), 15)
+    check("blur", "a picture of the person's own: a blurred copy made", made and os.path.isfile(f"{HOME}/{made['blur']}") and (made["width"], made["height"]) == (800, 500), str(made))
+    quiet(1)
+    img = grab("blur").convert("L")
+    at = (shared().get("orbit.places") or {}).get("left-mid")
+    s = img.width / W
+    spread = lambda x0, y0, x1, y1: ImageStat.Stat(img.crop(tuple(int(v * s) for v in (x0, y0, x1, y1)))).stddev[0]
+    inside = at and spread(at["x"] + at["width"] * .2, at["y"] + at["height"] * .3, at["x"] + at["width"] * .8, at["y"] + at["height"] * .7)
+    outside = spread(0, 0, W, 8)
+    check("blur", "a pane's background is the blurred copy, beside the sharp picture", at and inside < 8 and outside > 30, f"pane {inside} edge {outside:.1f} {at}")
+    do('orbit.background {"picture":null}')
+    if tab:
+        do("tab.close", {"id": tab, "confirmed": True})
+    os.remove(f"{HOME}/backgrounds/regress.png")
+    quiet(1)
+
+
 def update(ids):
     newer = lambda d: f"v{MAJOR}.{MINOR + d}.0"
     ok, v = installed_ok()
@@ -2405,7 +2443,7 @@ def overflow_bar(ids):
         select(ids["shown"][0])
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("blur", blur), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
 
 
 def main():

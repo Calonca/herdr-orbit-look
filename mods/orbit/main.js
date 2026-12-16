@@ -2,7 +2,7 @@ import { View, div } from "gpui-kit";
 import { spaces, run, shared, setShared, nextCommand, openOverlay, watchFolder, appHome, theme, layout, focused, panes, readTextFile, notify } from "herdr";
 import { state, leftTabs, rightEntries, entries, shownEntry, LEFT_TAB, FRAME } from "./sides.js";
 import { save, show, showRight, giveKeys, close, closeAsked, cancelAsk, newTerminal, newMod, openPending, dropPending, move, toggleSplit, toggleSidePanel, renameEntry, dropTab } from "./actions.js";
-import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share, migrateOldSettings, lookOf, readBar, BAR_SHOWN } from "./layout.js";
+import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share, migrateOldSettings, lookOf, blurBackground, readBar, BAR_SHOWN } from "./layout.js";
 import { pickBackground } from "./background.js";
 import { find } from "./look.js";
 import { follow } from "./split.js";
@@ -46,7 +46,7 @@ export default class Orbit extends View {
     // once this block is gone (another layout shown), and without one they
     // would spin on.
     cx.spawn(async (cx) => {
-      try { await migrateOldSettings(); closeOldSettingsTabs(); } catch (e) { console.log(`orbit: ${e}`); }
+      try { await migrateOldSettings(); closeOldSettingsTabs(); await blurBackground(); } catch (e) { console.log(`orbit: ${e}`); }
       for (;;) {
         await cx.sleep(1);
         try { await apply(undefined, true); } catch (e) { console.log(`orbit: ${e}`); }
@@ -255,7 +255,7 @@ export default class Orbit extends View {
       case "view-rename": return renamePanelView(a.id, a.name);
       case "tab-drop": return a.side === "panel" ? movePanelView(a.id, a.before) : dropTab(cx, space, a.side, entry(), a.to, a.before ?? null);
       case "view-add": return addPanelView(cx, { title: a.title, mod: a.mod, props: a.props ?? null });
-      case "background": return apply({ background: typeof a.picture === "string" ? a.picture : null });
+      case "background": await apply({ background: typeof a.picture === "string" ? a.picture : null }); return blurBackground();
     }
   }
 

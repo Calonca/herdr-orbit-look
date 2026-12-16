@@ -130,7 +130,9 @@ errors only), look update notices (a switch).
   `corners` blocks (0px, padding 2000) reach under the content after them.
 - Herdr has no backdrop blur: each glass block draws the blurred picture as
   its bottom layer, placed with the root's cover maths from the window size
-  and its own place, divided by the zoom.
+  and its own place, divided by the zoom. Under a pane the `corners` block
+  draws it. A person's own picture gets its blurred copy from
+  `mods/orbit/blur.py`.
 - Herdr lays blocks out on whole screen pixels: the outline is a filled path
   whose edges are on them (a ruler element measures the screen's scale).
 - Herdr's `layout()` leaves the chosen options' `set` patches out, so the
@@ -218,8 +220,9 @@ On no, nothing changes: no files, no entries, and don't ask again. On yes:
 
 - `herdr-app check` passes for each of the 9 mods, and after
   `layout.switch {"name": "orbit"}` `herdr-app status` lists no errors.
-- The background shows behind a see-through terminal, and the sidebar, tab
-  rows and status bar show the same picture blurred, lined up with it.
+- The panes, the sidebar, the tab rows and the status bar show the
+  background blurred, lined up with the sharp picture between them, also for
+  a picture of the person's own.
 - The pane's outline and the shown space's sidebar band are the space's
   colour; another space shows another; a worktree and its repo share one.
 - An agent reporting working, blocked or done fills its space's symbol and

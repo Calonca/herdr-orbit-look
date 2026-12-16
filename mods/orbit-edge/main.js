@@ -1,6 +1,7 @@
 import { View, div } from "gpui-kit";
 import { props, theme, spaces, shared, setShared, settings } from "herdr";
 import { look, LINE, keysIn, glass, spaceLook } from "./look.js";
+import { backdrop } from "./glass.js";
 
 // A pane's outline but for its tab row, and its glass, under the content.
 // herdr clips a block to its box and lays no two over each other, so what is
@@ -41,9 +42,11 @@ export default class OrbitEdge extends View {
     if (!p.corners) return box.overflow_hidden().child(L.top ? end().bottom(0) : end().top(0));
     const mid = (shared(key) ?? 0) / z;
     if (!(mid > 0)) return box;
-    const under = div().absolute().left(0).w_full().top(-REACH + (L.top ? 0 : -LINE)).h(mid + LINE).bg(glass(t));
-    if (!r) return box.child(under);
-    return box.child(L.top ? under.rounded_b(curve) : under.rounded_t(curve))
-      .child(end().top(-REACH + (L.top ? mid - r : -LINE)));
+    // Window pixels, as backdrop() takes them; the place is the orbit mod's (layout.js share()).
+    const at = shared("orbit.places")?.[`${pane}-mid`];
+    const above = L.top ? 0 : LINE;
+    const under = backdrop({ x: at?.x, y: at ? at.y - above * z : undefined, w: at?.width, h: (mid + LINE) * z, radius: curve * z,
+      corners: L.top ? "bl br" : "tl tr", fill: glass(t) }).w_full().h(mid + LINE).top(-REACH - above);
+    return r ? box.child(under).child(end().top(-REACH + (L.top ? mid - r : -LINE))) : box.child(under);
   }
 }
