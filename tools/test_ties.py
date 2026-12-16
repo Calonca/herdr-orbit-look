@@ -285,6 +285,12 @@ class LayoutWrites(unittest.TestCase):
 
 
 class RepeatedValues(unittest.TestCase):
+    def test_glisk_copies(self):
+        # A mod can't import another's files: these are the same file in each.
+        for name, mods in (("gliskentry.js", ("orbit", "orbit-add")), ("glisk.js", ("orbit-glisk", "orbit-status"))):
+            texts = {read(f"mods/{m}/{name}") for m in mods}
+            self.assertEqual(len(texts), 1, f"{name} differs between " + ", ".join(f"mods/{m}" for m in mods) + ": copy the one changed over the other")
+
     def test_archives_allowed(self):
         archives = J.const(J.lex_file("mods/orbit/updates.js"), "ARCHIVES", "mods/orbit/updates.js")
         allowed = [f"https://{host}{path}" for host, path in U.ALLOWED.items()]
@@ -325,7 +331,7 @@ class RepeatedValues(unittest.TestCase):
         excludes = {x.strip('"') for x in re.findall(r"-x (\"[^\"]+\"|\S+)", lines[0])}
         # Hidden files: the hash skips them; install's diff doesn't need to
         # (the repo has none, so at worst a folder is copied again).
-        hashed_out = set(U.SKIP_NAMES) | {"*.d.ts", os.path.basename(U.VERSION)}
+        hashed_out = set(U.SKIP_NAMES) | {"*.d.ts", os.path.basename(U.VERSION), ".glisk"}
         self.assertEqual(excludes, hashed_out,
                          "What install.sh's diff ignores when it compares an installed folder (-x ...) and what update.py "
                          "leaves out of the hash (SKIP_NAMES, *.d.ts, VERSION) are the files Herdr or the look write "

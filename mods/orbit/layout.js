@@ -24,7 +24,7 @@ let barKey = null, bar = parseBar("");
 // out. Either way the bar says what is wrong.
 export async function readBar() {
   const read = async (path) => { try { return (await readTextFile(path)) ?? ""; } catch (_) { return ""; } };
-  let next = parseBar(await read(`${appHome()}/${BAR_FILE}`));
+  let next = parseBar(await read(`${appHome()}/${BAR_FILE}`), appHome());
   if (next.broken) next = { ...bar, problems: next.problems };
   const widgets = [], problems = [...next.problems];
   for (const w of next.widgets) {
@@ -99,9 +99,11 @@ export function shape(root, s, colors) {
   const bottom = find(root, "bar");
   if (bottom) {
     const away = shared(BAR_SHOWN) ?? {};
-    bottom.children = [...bottom.children.filter((c) => !c.id.startsWith(BAR_BLOCK)), ...(bar.shown ?? []).map((w) => ({
-      id: BAR_BLOCK + w.mod, type: "block", size: { px: w.width }, content: { mod: w.mod },
-      ...(w.box ? { background: glassy, ...(L.gap ? { radius: L.radius } : {}) } : {}), ...(away[w.mod] === false ? { hidden: true } : {}) }))];
+    bottom.children = [...bottom.children.filter((c) => !c.id.startsWith(BAR_BLOCK)), ...(bar.shown ?? []).map((w) => {
+      const id = BAR_BLOCK + (w.props ? viewId(w) : w.mod);
+      return { id, type: "block", size: { px: w.width }, content: { mod: w.mod, ...(w.props ? { props: { ...w.props, box: w.box ? id : null } } : {}) },
+        ...(w.box && !w.props ? { background: glassy, ...(L.gap ? { radius: L.radius } : {}) } : {}), ...(away[w.mod] === false ? { hidden: true } : {}) };
+    })];
   }
   for (const id of ["left-frame", "right-frame", "panel"]) {
     const frame = find(root, id);
@@ -255,7 +257,7 @@ export function share() {
   const put = (key, value) => { if (JSON.stringify(shared(key)) !== JSON.stringify(value)) setShared(key, value); };
   put("orbit.look", lookOf());
   const L = withOptions(layout());
-  put("orbit.places", Object.fromEntries(PLACED.map((id) => [id, blockPlace(L, id)]).filter(([, at]) => at)));
+  put("orbit.places", Object.fromEntries([...PLACED, ...(find(L, "bar")?.children ?? []).map((c) => c.id)].map((id) => [id, blockPlace(L, id)]).filter(([, at]) => at)));
 }
 
 

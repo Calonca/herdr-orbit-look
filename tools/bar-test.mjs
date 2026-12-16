@@ -36,4 +36,15 @@ for (const text of ['{ "bar": [', "[]", "7", "null"]) {
   assert.deepEqual(got.problems, ["not valid JSON"]);
   assert.deepEqual(got.bar, BAR);
 }
+
+// Glisk widgets, in either list; a relative path is from the file's folder.
+const g = parseBar(JSON.stringify({
+  bar: ["sidebar", { glisk: "jobs.glisk", data: "~/jobs.json", width: 90, every: 5 }, { glisk: "jobs.glisk", data: "~/jobs.json", every: 5 }, "clock"],
+  widgets: [{ glisk: "@trend", data: { points: [1] }, params: { dir: "$folder" } }] }), "/home/x");
+assert.deepEqual(g, { problems: [],
+  bar: ["sidebar", { glisk: { widget: "/home/x/jobs.glisk", data: "~/jobs.json", every: 5 }, width: 90 }, "clock"],
+  widgets: [{ mod: "orbit-glisk", props: { widget: "@trend", data: { points: [1] }, params: { dir: "$folder" }, bar: true }, width: WIDTH, box: true }] });
+const bad = parseBar(JSON.stringify({ bar: [{ glisk: "jobs" }, { glisk: "@a", every: 0 }, { glisk: "@a", data: 7 }, { glisk: "@a", params: [] }, "clock"] }));
+assert.deepEqual(bad.bar, ["clock"]);
+assert.equal(bad.problems.length, 4);
 console.log("bar: ok");

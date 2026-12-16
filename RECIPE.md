@@ -102,14 +102,17 @@ errors only), look update notices (a switch).
   - `orbit-add`: the picker, in a pane, in the panel or as a dialog. It reads
     the person's own list, `orbit-windows.json` in herdr-app's home:
     `{ "windows": [ { "title", "about"?, "icon"?, "mod" + "props"? |
-    "command" + "args"? } ] }`.
+    "glisk" + "data"? + "params"? + "every"? | "command" + "args"? } ] }`.
+  - `orbit-glisk`: a glisk widget in a tab or a box of the bar, drawn by the
+    person's own `mods/glisk` (`glisk.js` copies its scripts into `.glisk/`
+    and makes its view inside this one). `gliskentry.js` reads an entry.
   - `orbit-dialogs` (`props.dialog`: `menu`, `confirm`, `switcher`, `new-tab`,
     `stat`, `update`), `orbit-spaces` (a restyled clone of Herdr's `spaces`),
     `orbit-tabs` (`pane.js`, `panel.js`), `orbit-sidebar-footer`,
     `orbit-status`, `orbit-edge`, `orbit-toast`.
 - **Shared files**, copied into each mod that imports them and kept identical:
   `look.js`, `sides.js`, `glass.js`, `rowframe.js`, `drag.js`, `tabmenu.js`,
-  `labels.js`. A mod imports only from its own folder.
+  `labels.js`, `glisk.js`, `gliskentry.js`. A mod imports only from its own folder.
 - **The outline's colour isn't in the layout file**: `orbit-edge` and the tab
   rows draw it from shared `"orbit.sides"` and `"orbit.identity"`, so a keys
   move or a space switch recolours the whole outline in one frame.
@@ -218,7 +221,7 @@ On no, nothing changes: no files, no entries, and don't ask again. On yes:
 
 ## Done when
 
-- `herdr-app check` passes for each of the 9 mods, and after
+- `herdr-app check` passes for each of the 10 mods, and after
   `layout.switch {"name": "orbit"}` `herdr-app status` lists no errors.
 - The panes, the sidebar, the tab rows and the status bar show the
   background blurred, lined up with the sharp picture between them, also for

@@ -90,8 +90,8 @@ copy (`orbit-2`, ...). To update, either:
 
 Your clicks (sizes, what's shown) stay in `layouts/.state/`, your settings
 (the layout's options in `settings.json`, the background picture in
-`"orbit.settings"` in `shared.json`) stay, and your `orbit-windows.json` is
-never replaced.
+`"orbit.settings"` in `shared.json`) stay, and your `orbit-windows.json`,
+`orbit-bar.json` and widget files are never replaced.
 
 The look's settings moved into Herdr's Settings > Look (the orbit card) in
 version 0.7.0. On its first start the `orbit` mod carries what you had
@@ -177,7 +177,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   - Your own list is `orbit-windows.json` in herdr-app's home. Each entry is
     a `title`, an optional `about` and `icon` (an .svg under that folder),
     then either a `mod` (a folder in `mods/`) with optional `props`, opened in
-    the pane, or a `command` (any herdr-app command) with optional `args`.
+    the pane, or a `glisk` widget ([below](#glisk-widgets)), or a `command`
+    (any herdr-app command) with optional `args`.
     `$folder` in props or args becomes the pane's folder:
     `{ "windows": [ { "title": "Notes", "mod": "my-notes", "props": { "folder": "$folder" } } ] }`.
     The picker reads the file each time it shows; a broken file shows its
@@ -231,6 +232,16 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
     widgets. Either key can be left out: without `bar` you get the bar's
     usual widgets, without `widgets` no others. The file is read again every
     few seconds, so a change shows without a restart.
+    - A [glisk](https://github.com/Calonca/glisk) widget goes anywhere in
+      `bar`, in place of a name (or in `widgets`, for a box of its own):
+
+      ```json
+      { "bar": ["sidebar", "spaces", "space",
+                { "glisk": "~/widgets/backups.glisk", "data": "~/widgets/backups.json", "width": 190 },
+                "cpu", "ram", "clock"] }
+      ```
+
+      See [glisk widgets](#glisk-widgets) for what an entry can hold.
     - A file that isn't valid JSON changes nothing, and a name that isn't a
       widget or a mod is skipped: the bar says which in red until it's fixed.
     - Updates (`install.sh` again, or the update card) never write this file
@@ -263,6 +274,44 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   Herdr's Settings > Look (any other theme works too: the space
   colours are then its ANSI colours). The terminals' font and text size are
   Herdr's own (its Settings; JetBrains Mono 14 unless you pick others).
+
+## Glisk widgets
+
+A [glisk](https://github.com/Calonca/glisk) widget is a small text file that
+draws some data. The bottom bar and the new-window picker show one named in
+your own settings files, with no mod to write and nothing of the look to
+change, so updates leave it all in place. Install glisk once (`./install.sh`
+in its repository); without it, the widget's place says so.
+
+In the bar, `orbit-bar.json`:
+
+```json
+{ "bar": ["sidebar", "spaces", "space",
+          { "glisk": "~/widgets/backups.glisk", "data": "~/widgets/backups.json", "width": 190 },
+          "cpu", "ram", "clock"] }
+```
+
+In a tab (or the side panel), `orbit-windows.json`:
+
+```json
+{ "windows": [
+  { "title": "Last commit", "about": "what it changed", "glisk": "@diff", "params": { "dir": "$folder" } }
+] }
+```
+
+- `glisk`: a `.glisk` file, or `@name` for one of glisk's library (`glisk
+  list` shows them).
+- `data`: a `.json` file, or the data itself. A library widget with a source
+  of its own (`@diff`) needs none.
+- `params`: a library widget's parameters. In `orbit-windows.json`,
+  `$folder` becomes the pane's folder.
+- `every`: the seconds between reads of the widget and its data (30).
+- `width`: in the bar, its width (160). The bar is 28 to 40 px high, so a
+  widget there is one row.
+
+Paths start with `/` or `~/`, or are relative to herdr-app's home. The files
+and the commands a library widget runs are this computer's, also in a space
+on another machine.
 
 ## Keys
 
@@ -298,6 +347,10 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit` runs `mods/orbit/blur.py` (python3) when the background is a
   picture of yours: it keeps a small blurred copy in `data/orbit-blur/` in
   herdr-app's home.
+- `orbit-status` and `orbit-glisk`, only for a glisk widget you list: copy
+  the scripts of your `mods/glisk` into a hidden `.glisk` folder of their own
+  (a mod can load no other mod's files) and run the `glisk` program, from
+  `PATH` or `~/.local/bin`. A library widget's package may run commands.
 - `orbit`, only when you pick "Background picture…" in the sidebar's menu:
   opens the system's file picker. The picture you choose is copied (`cp`)
   into `backgrounds/` in herdr-app's home. Once, after the update that moved
@@ -328,7 +381,7 @@ sidebar, `ctrl-shift-l` the layout).
 - `mods/orbit-*/`: what you see: the sidebar (`orbit-spaces`,
   `orbit-sidebar-footer`), the status bar (`orbit-status`), the tab rows
   (`orbit-tabs`), the pane outline (`orbit-edge`), the picker (`orbit-add`),
-  the menus and dialogs (`orbit-dialogs`).
+  the menus and dialogs (`orbit-dialogs`), a glisk widget (`orbit-glisk`).
 - A mod can only import files from its own folder, so a few small shared
   files (`look.js`, `glass.js`, ...) are copied into the mods that use them:
   the copies are the same file. What every mod would otherwise work out

@@ -108,7 +108,7 @@ items | while read -r rel; do
     echo "backed up $dst to $backup/$rel"
   fi
   ours "$rel" || echo "$rel" >>"$manifest"
-  if [[ -e $dst ]] && diff -rq -x jsconfig.json -x "*.d.ts" -x VERSION -x __pycache__ "$src" "$dst" >/dev/null 2>&1; then continue; fi
+  if [[ -e $dst ]] && diff -rq -x .glisk -x jsconfig.json -x "*.d.ts" -x VERSION -x __pycache__ "$src" "$dst" >/dev/null 2>&1; then continue; fi
   if [[ -d $src ]]; then
     tmp=$(mktemp -d "$home/.herdr-orbit-tmp.XXXXXX")
     cp -r "$src" "$tmp/new"

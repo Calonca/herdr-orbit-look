@@ -146,16 +146,18 @@ export default class Orbit extends View {
       st = state();
     }
     const list = rightEntries(space, st, ps);
+    // An update reloads every mod at once: the shown view may not listen yet.
+    const settled = Date.now() - this.born > 1500;
     if (!list.length || st.folded[space.id]) {
       if (!rightFrame.hidden) this.once("layout.hide", { id: rightFrame.id });
     } else {
       const want = list.find((e) => e.id === st.shown[space.id]) ?? list[0];
       if (rightFrame.hidden) this.once("layout.show", { id: rightFrame.id });
       if (right.active !== want.id && find(L, want.id)) this.once("layout.select", { stack: "right", child: want.id });
-      if (this.arrived && st.focus === "right") giveKeys(want);
+      if (this.arrived && settled && st.focus === "right") giveKeys(want);
     }
-    if (this.arrived && st.focus === "left") giveKeys({ tab: active });
-    this.arrived = false;
+    if (this.arrived && settled && st.focus === "left") giveKeys({ tab: active });
+    if (settled) this.arrived = false;
     const f = focused();
     let side = null;
     if (f?.pane) side = st.right[ps.find((p) => p.pane === f.pane)?.tab] ? "right" : "left";

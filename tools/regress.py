@@ -107,6 +107,11 @@ Scenarios:
           the file and the mod's folder, and the widget is back in the bar
   blur    a background picture of the person's own gets a blurred copy, and
           it is what a pane shows behind its content
+  glisk   glisk widgets from the settings files, with a stand-in for glisk
+          (its program and its mod): none installed, the bar keeps drawing;
+          then shown in the bar, in a box after it and in a tab picked from
+          the new-window list, the data read again as it changes; install.sh
+          again and update.py keep the files and show them
   update  the look's own update card, against a local fake of GitHub's
           latest-release answer and of its archive (never GitHub): the
           installed copy still hashes as installed after the other scenarios
@@ -1871,6 +1876,114 @@ def blur(ids):
     quiet(1)
 
 
+GLISK = """import { View, div } from "gpui-kit";
+import { exec, shared, setShared } from "herdr";
+// tools/regress.py glisk: a stand-in for glisk's mod, what orbit's glisk.js uses of it.
+export default class Glisk extends View {
+  init(_p, cx) {
+    this.focus = cx.focus_handle();
+    this.inputs = new Map();
+    cx.spawn(async (cx) => { this.opts = await this.options({}); await this.refresh(cx); });
+  }
+  async options(p) { return p; }
+  async refresh(cx) {
+    const r = await exec(this.opts.glisk, [this.opts.data]);
+    this.text = r.stdout.trim();
+    setShared("regress.glisk", { ...(shared("regress.glisk") ?? {}), [this.opts.widget]: { text: this.text, params: this.opts.params ?? null } });
+    cx.notify();
+  }
+  resized() {}
+  expand() {}
+  render() {
+    return div().size_full().flex().flex_col().p(12).track_focus(this.focus).on_mouse_down("left", () => this.focus.focus())
+      .on_key_down((e) => setShared("regress.glisk.key", e.key)).child(this.text ?? "");
+  }
+}
+"""
+
+
+def glisk(ids):
+    user = f"{ROOT}/userhome"
+    windows = f"{HOME}/orbit-windows.json"
+    had = open(windows).read() if os.path.exists(windows) else None
+
+    def put(path, text, mode=0o644):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w").write(text)
+        os.chmod(path, mode)
+
+    shows = lambda name: ((shared().get("regress.glisk") or {}).get(name) or {}).get("text")
+    subprocess.run(["rm", "-rf", f"{HOME}/mods/glisk"])
+    select(ids["shown"][0])
+    bar_text = json.dumps({"bar": ["sidebar", "spaces", "space", {"glisk": "~/w/one.glisk", "data": "~/w/one.txt", "width": 200, "every": 1}, "clock"],
+                           "widgets": [{"glisk": "box.glisk", "data": "~/w/one.txt", "width": 150}]})
+    windows_text = json.dumps({"windows": [{"title": "zz glisk tab", "glisk": "@tab", "data": "~/w/one.txt", "params": {"dir": "$folder"}}]})
+    put(f"{user}/w/one.txt", "first")
+    put(BAR_FILE, bar_text)
+    put(windows, windows_text)
+    entry = lambda: [n["glisk"] for n in (shared().get("orbit.bar.set") or {}).get("bar", []) if isinstance(n, dict)]
+    check("glisk", "no glisk installed: the entry is taken in, no notice",
+          wait(lambda: len(entry()) == 1 and not shared()["orbit.bar.set"]["problem"], 8), json.dumps(shared().get("orbit.bar.set")))
+    time.sleep(2)
+    shot("glisk-missing")
+
+    put(f"{user}/.local/bin/glisk", '#!/bin/sh\ncat "$1"\n', 0o755)
+    put(f"{HOME}/mods/glisk/mod.json", '{ "place": "none" }\n')
+    put(f"{HOME}/mods/glisk/main.js", GLISK)
+    one, box = f"{user}/w/one.glisk", f"{HOME}/box.glisk"
+    check("glisk", "glisk installed while running: the widget in the bar shows its data", wait(lambda: shows(one) == "first", 25), str(shared().get("regress.glisk")))
+    check("glisk", "the one in \"widgets\" too, in its box", wait(lambda: shows(box) == "first", 25), str(shared().get("regress.glisk")))
+    put(f"{user}/w/one.txt", "second")
+    check("glisk", "its data changed: read again", wait(lambda: shows(one) == "second", 8), str(shows(one)))
+    shot("glisk-bar")
+
+    do("orbit.window")
+    time.sleep(1.5)
+    x("type", "zz glisk", "sleep", 0.5, "key", "Return")
+    check("glisk", "picked in the new-window list: the widget in a tab, its params filled",
+          wait(lambda: shows("@tab") == "second", 10) and "$folder" not in json.dumps(shared()["regress.glisk"]["@tab"]), str(shared().get("regress.glisk")))
+    x("key", "a")
+    check("glisk", "the widget just shown has the keys", wait(lambda: shared().get("regress.glisk.key") == "a", 5), str(shared().get("regress.glisk.key")))
+    shot("glisk-tab")
+
+    check("glisk", "with the widgets shown the look still hashes as installed", installed_ok() == (True, INSTALLED), str(installed_ok()))
+    r = subprocess.run([f"{REPO}/install.sh"], env={**os.environ, "HERDR_APP_HOME": HOME}, capture_output=True, text=True)
+    put(f"{user}/w/one.txt", "third")
+    check("glisk", "install.sh again: the files kept, the widget still shown",
+          r.returncode == 0 and open(BAR_FILE).read() == bar_text and open(windows).read() == windows_text and wait(lambda: shows(one) == "third", 15),
+          f"{r.returncode} {r.stderr[-200:]} {shows(one)}")
+
+    tag = f"v{MAJOR}.{MINOR + 7}.0"
+    updater = lambda *a: subprocess.run([sys.executable, f"{HOME}/mods/orbit/update.py", *a], capture_output=True, text=True,
+                                        env={**ENV, "PYTHONDONTWRITEBYTECODE": "1"})
+    r = updater("apply", HOME, f"{ENV['HERDR_ORBIT_UPDATE_TEST_ARCHIVE']}archive/{tag}.tar.gz", tag)
+    put(f"{user}/w/one.txt", "fourth")
+    check("glisk", "update.py: the look replaced, the files kept, the widget still shown",
+          r.returncode == 0 and open(BAR_FILE).read() == bar_text and open(windows).read() == windows_text and wait(lambda: shows(one) == "fourth", 25),
+          f"{r.stdout} {r.stderr[-200:]} {shows(one)}")
+    r = updater("undo", HOME)
+    check("glisk", "undo: the old copy back", r.returncode == 0 and wait(lambda: installed_ok() == (True, INSTALLED), 10), f"{r.stdout} {installed_ok()}")
+
+    log = open(f"{ROOT}/app.log").read()
+    check("glisk", "no command failed on the way (the keys asked of a view not there yet)", 'unknown command \\"orbit-glisk' not in log and 'unknown command "orbit-glisk' not in log, log[-300:])
+    os.remove(BAR_FILE)
+    bar_back = wait(lambda: not entry(), 8)
+    time.sleep(1)
+    img = grab("glisk-removed").convert("RGB")
+    w, h = img.size
+    red = sum(1 for r, g, b in img.crop((0, int(h * .85), w, h)).getdata() if r > 200 and g < 140 and b < 170 and r - g > 80)
+    check("glisk", "the entry removed: the bar redraws without it, no error over it", bar_back and red < w, f"{red} red pixels")
+    subprocess.run(["rm", "-rf", f"{HOME}/mods/glisk", f"{user}/.local/bin/glisk"])
+    if had is not None:
+        put(windows, had)
+    tab = next((t["id"] for s in json.loads(sb("ls"))["spaces"] for t in s["tabs"] if t.get("name") == "zz glisk tab"), None)
+    if tab:
+        do("tab.close", {"id": tab, "confirmed": True})
+    for m in [m for m in (shared().get("orbit.sides") or {}).get("mods", []) if m.get("title") == "zz glisk tab"]:
+        sb("do", "orbit.close " + json.dumps({"space": m["space"], "side": "right", "id": m["id"]}))
+    quiet(1)
+
+
 def update(ids):
     newer = lambda d: f"v{MAJOR}.{MINOR + d}.0"
     ok, v = installed_ok()
@@ -2443,7 +2556,7 @@ def overflow_bar(ids):
         select(ids["shown"][0])
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("blur", blur), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("blur", blur), ("glisk", glisk), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
 
 
 def main():

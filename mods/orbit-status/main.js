@@ -3,6 +3,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { run, theme, layout, spaces, machines, shared, setShared, openOverlay, closeOverlay } from "herdr";
 import { look, glass, spaceLook, spaceSymbol, accentBand, probeColor } from "./look.js";
 import { backdrop, orbitPlace, orbitRadius, zoom, viewport } from "./glass.js";
+import { GliskWidget } from "./glisk.js";
 import { System, bytes, pct, level } from "./system.js";
 import { order, drop, landing } from "./taskbar.js";
 
@@ -99,7 +100,7 @@ export default class OrbitStatus extends View {
     probeBox("orbit.probe.status", "width", key, b);
   }
 
-  render() {
+  render(cx) {
     if (this.popupGone()) this.popup = null;
     const t = theme();
     const sys = this.sys;
@@ -159,7 +160,8 @@ export default class OrbitStatus extends View {
         return;
       }
       meters = null;
-      if (name === "sidebar") {
+      if (name?.glisk) parts.push(div().w(name.width).h_full().flex_none().min_w(0).overflow_hidden().child(this.glisk(name.glisk, cx).el()));
+      else if (name === "sidebar") {
         parts.push(ghost("sidebar", [icon(sidebarOpen ? "sidebar-open" : "sidebar")], () => run("layout.toggle", { id: "sidebar" }), "sidebar  ctrl+shift+b"));
         if (i + 1 < names.length && names[i + 1] !== "space") parts.push(div().w(1).h(18).flex_none().bg(t.border));
       } else if (name === "spaces") parts.push(this.taskbar(t));
@@ -176,6 +178,7 @@ export default class OrbitStatus extends View {
       }
     });
     parts.push(...wrong);
+    for (const [key, w] of this.widgets ?? []) if (!names.some((n) => n?.glisk && JSON.stringify(n.glisk) === key)) { this.widgets.delete(key); cx.timer.after(1, () => w.release()); } // (herdr releases no view while rendering)
 
     const Lk = look();
     const sizes = (this.sizes ??= {});
@@ -193,6 +196,13 @@ export default class OrbitStatus extends View {
       .on_size_change(sized("bar"))
       .child(box(h_flex(), "left", leftAt).flex_1().min_w(0).px(14).gap(10)
         .children(parts.map((p) => Array.isArray(p) ? h_flex().flex_none().items_center().children(p) : p)));
+  }
+
+  // A glisk widget the settings file lists, made the first time it is drawn.
+  glisk(props, cx) {
+    const key = JSON.stringify(props), all = (this.widgets ??= new Map());
+    if (!all.has(key)) all.set(key, new GliskWidget(cx, "orbit-status", props, true));
+    return all.get(key);
   }
 
   taskbar(t) {
