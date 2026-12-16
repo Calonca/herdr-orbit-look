@@ -1,13 +1,44 @@
-import { shared, setShared, theme, appHome, readTextFile, writeTextFile, layout, run, panes, spaces, settings as appSettings } from "herdr";
+import { shared, setShared, theme, appHome, exec, readTextFile, writeTextFile, layout, run, notify, panes, spaces, settings as appSettings } from "herdr";
 import * as herdr from "herdr";
 import { state as sidesState, termChild, PICK } from "./sides.js";
 import { glass, find, LINE, PANEL_DRAG_MIN, GENERATED } from "./look.js";
 import { OLD_SETTING_KEYS, asOptions, mergeOptions } from "./carry.js";
+import { parseBar } from "./bar.js";
 
 export const LAYOUT = "orbit";
 export const KEY = "orbit.settings";
 
 export const DEFAULTS = { background: null, views: null };
+
+// The bottom bar's settings (bar.js). BAR_SET is what orbit-status draws:
+// { bar: [names], problem: text or null }. BAR_SHOWN is a listed mod's say:
+// { "<mod>": false } while it has nothing to show, and its block is hidden.
+export const BAR_FILE = "orbit-bar.json";
+export const BAR_SET = "orbit.bar.set";
+export const BAR_SHOWN = "orbit.bar";
+const BAR_BLOCK = "bar-w-";
+let barKey = null, bar = parseBar("");
+
+// Reads the file again; true if what the bar shows changed. A file that can't
+// be read at all keeps the lists it had; a listed mod with no folder is left
+// out. Either way the bar says what is wrong.
+export async function readBar() {
+  const read = async (path) => { try { return (await readTextFile(path)) ?? ""; } catch (_) { return ""; } };
+  let next = parseBar(await read(`${appHome()}/${BAR_FILE}`), appHome());
+  if (next.broken) next = { ...bar, problems: next.problems };
+  const widgets = [], problems = [...next.problems];
+  for (const w of next.widgets) {
+    if (await read(`${appHome()}/mods/${w.mod}/mod.json`)) widgets.push(w);
+    else problems.push(`no mod named ${JSON.stringify(w.mod)}`);
+  }
+  const set = { bar: next.bar, problem: problems.length ? `${BAR_FILE}: ${problems.join(", ")}` : null };
+  if (JSON.stringify(shared(BAR_SET) ?? null) !== JSON.stringify(set)) setShared(BAR_SET, set);
+  const key = JSON.stringify([next.bar, next.widgets, widgets]);
+  if (key === barKey) return false;
+  barKey = key;
+  bar = { bar: next.bar, widgets: next.widgets, shown: widgets };
+  return true;
+}
 
 export const DENSITIES = {
   compact: { radius: 4, gap: 6, header: 30, status: 28, padding: [2, 0], footer: 67, scale: 0.9 / 1.15 },
@@ -64,6 +95,16 @@ export function shape(root, s, colors) {
   const L = lookOf(options(), s);
   const glassy = glass(colors);
   root.background = { image: L.background.image, fit: "cover" };
+  // The bar: a row of the status block and a block for each listed mod.
+  const bottom = find(root, "bar");
+  if (bottom) {
+    const away = shared(BAR_SHOWN) ?? {};
+    bottom.children = [...bottom.children.filter((c) => !c.id.startsWith(BAR_BLOCK)), ...(bar.shown ?? []).map((w) => {
+      const id = BAR_BLOCK + (w.props ? viewId(w) : w.mod);
+      return { id, type: "block", size: { px: w.width }, content: { mod: w.mod, ...(w.props ? { props: { ...w.props, box: w.box ? id : null } } : {}) },
+        ...(w.box && !w.props ? { background: glassy, ...(L.gap ? { radius: L.radius } : {}) } : {}), ...(away[w.mod] === false ? { hidden: true } : {}) };
+    })];
+  }
   for (const id of ["left-frame", "right-frame", "panel"]) {
     const frame = find(root, id);
     const kids = frame?.children ?? [];
@@ -122,6 +163,7 @@ let known = null;
 export async function apply(next, fresh = false) {
   const s = { ...settings(), ...(next ?? {}) };
   if (next) setShared(KEY, s);
+  if (fresh || barKey === null) await readBar();
   const path = `${appHome()}/layouts/${LAYOUT}.json`;
   for (let tries = 0; tries < 2; tries++) {
     if (fresh || tries || known === null) known = await readTextFile(path);
@@ -183,11 +225,27 @@ export function lookOf(o = options(), s = settings()) {
   const number = (v) => (/^\d+$/.test(v ?? "") ? Number(v) : null);
   const radius = number(o.corners) ?? d.radius;
   const gap = o.gap === "none" ? 0 : number(o.gap) ?? d.gap;
-  const background = s.background ? { image: s.background, blur: null } : GENERATED;
+  const made = shared(BLUR);
+  const background = s.background ? { image: s.background, blur: null, ...(made?.image === s.background ? made : {}) } : GENERATED;
   return { ...d, radius, gap, small: Math.min(4, radius), top: o.tabs === "top", background, opacity: OPACITY[o.terminal] ?? 0, picked: s.background };
 }
 
-const PLACED = ["left-tabs", "right-tabs", "panel-tabs"];
+// The blurred copy of the person's own picture (blur.py), for the glass:
+// { image, blur, width, height }, or { image, problem } when none could be made.
+export const BLUR = "orbit.blur";
+
+export async function blurBackground() {
+  const image = settings().background;
+  if (!image) return;
+  const r = await exec("python3", [`${appHome()}/mods/orbit/blur.py`, appHome(), image]).catch((e) => ({ code: 1, stderr: String(e?.message ?? e) }));
+  const next = r.code === 0 ? { image, ...JSON.parse(r.stdout) } : { image, problem: r.stderr.trim().split("\n").pop() };
+  const was = shared(BLUR);
+  if (JSON.stringify(was) === JSON.stringify(next)) return;
+  setShared(BLUR, next);
+  if (next.problem) notify({ title: "The background isn't blurred", body: next.problem, level: "warning" });
+}
+
+const PLACED = ["left-tabs", "right-tabs", "panel-tabs", "left-mid", "right-mid", "panel-mid"];
 
 const zoom = () => appSettings()?.zoom || 1;
 function viewport() {
@@ -199,7 +257,7 @@ export function share() {
   const put = (key, value) => { if (JSON.stringify(shared(key)) !== JSON.stringify(value)) setShared(key, value); };
   put("orbit.look", lookOf());
   const L = withOptions(layout());
-  put("orbit.places", Object.fromEntries(PLACED.map((id) => [id, blockPlace(L, id)]).filter(([, at]) => at)));
+  put("orbit.places", Object.fromEntries([...PLACED, ...(find(L, "bar")?.children ?? []).map((c) => c.id)].map((id) => [id, blockPlace(L, id)]).filter(([, at]) => at)));
 }
 
 

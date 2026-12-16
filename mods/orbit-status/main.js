@@ -3,6 +3,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { run, theme, layout, spaces, machines, shared, setShared, openOverlay, closeOverlay } from "herdr";
 import { look, glass, spaceLook, spaceSymbol, accentBand, probeColor } from "./look.js";
 import { backdrop, orbitPlace, orbitRadius, zoom, viewport } from "./glass.js";
+import { GliskWidget } from "./glisk.js";
 import { System, bytes, pct, level } from "./system.js";
 import { order, drop, landing } from "./taskbar.js";
 
@@ -11,6 +12,9 @@ const PINNED = "orbit.pinned";
 const METER = 22;
 const ARROW = 20;
 const METERS = [6, 5, 4];
+// What the bar draws, in order, unless orbit-bar.json's "bar" lists another
+// (the orbit mod reads it and shares it: mods/orbit/bar.js, the same names).
+const BAR = ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"];
 
 const POPUPS = {
   cpu: { title: "cpu", width: 300, height: 260 },
@@ -96,7 +100,7 @@ export default class OrbitStatus extends View {
     probeBox("orbit.probe.status", "width", key, b);
   }
 
-  render() {
+  render(cx) {
     if (this.popupGone()) this.popup = null;
     const t = theme();
     const sys = this.sys;
@@ -133,23 +137,48 @@ export default class OrbitStatus extends View {
     const L = layout();
     const sidebarOpen = find(L, "sidebar")?.hidden !== true;
 
-    const left = [ghost("sidebar", [icon(sidebarOpen ? "sidebar-open" : "sidebar")], () => run("layout.toggle", { id: "sidebar" }), "sidebar  ctrl+shift+b")];
-    const after = [];
-    if (machines().find((m) => m.name === null)?.layout === "unavailable") after.push(text("herdr offline", t.ansi1));
-    const settled = spaces().reduce((n, s) => n + s.tabs.filter((tb) => tb.settled).length, 0);
-    if (settled) after.push(text(`${settled} folded`, t.muted));
-    const right = [];
-    const stats = [
-      ...usage("cpu", (s) => s.cpu, (s) => s.cpu === null ? null
+    const set = shared("orbit.bar.set") ?? {};
+    const names = Array.isArray(set.bar) ? set.bar : BAR;
+    const stats = {
+      cpu: () => usage("cpu", (s) => s.cpu, (s) => s.cpu === null ? null
         : `total ${pct(s.cpu)}${s.load ? `, load ${s.load.map((x) => x.toFixed(2)).join(" ")}` : ""}`),
-      ...usage("ram", (s) => s.mem && s.mem.used / s.mem.total, (s) => s.mem
+      ram: () => usage("ram", (s) => s.mem && s.mem.used / s.mem.total, (s) => s.mem
         && `used ${bytes(s.mem.used)} of ${bytes(s.mem.total)} (${pct(s.mem.used / s.mem.total)})`),
-      ...usage("disk", (s) => s.full(), (s) => s.full() === null ? null
+      disk: () => usage("disk", (s) => s.full(), (s) => s.full() === null ? null
         : `${bytes(s.disk.free)} free on ${s.disk.path} (${pct(s.full())} full)`),
-    ];
-    if (stats.length) right.push(h_flex().flex_none().items_center().children(stats));
-    const now = new Date();
-    right.push(div().pl(6).child(text(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`)));
+    };
+    // What is wrong with orbit-bar.json, said in the bar whatever it lists.
+    const wrong = set.problem ? [div().id("bar-problem").max_w(520).truncate().text_color(t.ansi1).tooltip(set.problem).child(set.problem)] : [];
+    const parts = [];
+    let meters = null;
+    names.forEach((name, i) => {
+      if (stats[name]) {
+        // Meters listed one after the other stand together, as one group.
+        const made = stats[name]();
+        if (made.length && !meters) parts.push(meters = []);
+        meters?.push(...made);
+        return;
+      }
+      meters = null;
+      if (name?.glisk) parts.push(div().w(name.width).h_full().flex_none().min_w(0).overflow_hidden().child(this.glisk(name.glisk, cx).el()));
+      else if (name === "sidebar") {
+        parts.push(ghost("sidebar", [icon(sidebarOpen ? "sidebar-open" : "sidebar")], () => run("layout.toggle", { id: "sidebar" }), "sidebar  ctrl+shift+b"));
+        if (i + 1 < names.length && names[i + 1] !== "space") parts.push(div().w(1).h(18).flex_none().bg(t.border));
+      } else if (name === "spaces") parts.push(this.taskbar(t));
+      else if (name === "space") parts.push(div().flex_1());
+      else if (name === "notices") {
+        const notes = wrong.splice(0);
+        if (machines().find((m) => m.name === null)?.layout === "unavailable") notes.push(text("herdr offline", t.ansi1));
+        const settled = spaces().reduce((n, s) => n + s.tabs.filter((tb) => tb.settled).length, 0);
+        if (settled) notes.push(text(`${settled} folded`, t.muted));
+        parts.push(h_flex().gap(4).flex_none().items_center().children(notes));
+      } else if (name === "clock") {
+        const now = new Date();
+        parts.push(div().pl(6).flex_none().child(text(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`)));
+      }
+    });
+    parts.push(...wrong);
+    for (const [key, w] of this.widgets ?? []) if (!names.some((n) => n?.glisk && JSON.stringify(n.glisk) === key)) { this.widgets.delete(key); cx.timer.after(1, () => w.release()); } // (herdr releases no view while rendering)
 
     const Lk = look();
     const sizes = (this.sizes ??= {});
@@ -166,12 +195,14 @@ export default class OrbitStatus extends View {
     return h_flex().id("orbit-status").size_full().gap(Lk.gap || 6).text_size(13)
       .on_size_change(sized("bar"))
       .child(box(h_flex(), "left", leftAt).flex_1().min_w(0).px(14).gap(10)
-        .child(h_flex().gap(4).flex_none().items_center().children(left))
-        .child(div().w(1).h(18).flex_none().bg(t.border))
-        .child(this.taskbar(t))
-        .child(h_flex().gap(4).flex_none().items_center().children(after))
-        .child(div().flex_1())
-        .child(h_flex().gap(10).flex_none().items_center().children(right)));
+        .children(parts.map((p) => Array.isArray(p) ? h_flex().flex_none().items_center().children(p) : p)));
+  }
+
+  // A glisk widget the settings file lists, made the first time it is drawn.
+  glisk(props, cx) {
+    const key = JSON.stringify(props), all = (this.widgets ??= new Map());
+    if (!all.has(key)) all.set(key, new GliskWidget(cx, "orbit-status", props, true));
+    return all.get(key);
   }
 
   taskbar(t) {

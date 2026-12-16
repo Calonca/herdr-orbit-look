@@ -39,6 +39,7 @@ SHAPE_CALLS = {
     "panelViews": "the side panel's views (settings)",
     "viewId": "a view's block id",
     "put": "sets or deletes one key (the helper below)",
+    "shared": "herdr's shared values (reads)",
 }
 # shape()'s helper that writes: put(node, key, value). Its body as tokens.
 PUT = "const put = ( node , key , value ) => { if ( ! node ) return ; if ( value ) node [ key ] = value ; else delete node [ key ] ; } ;"
@@ -225,6 +226,7 @@ def digest_leaves_out():
     out |= {(f, "children") for f in U.LAYOUT_FRAMES}
     out |= {(f"{f}/*{s}", "size") for f in U.LAYOUT_FRAMES for s in U.LAYOUT_FRAME_SIZED}
     out.add((U.LAYOUT_VIEWS_STACK, "children"))
+    out.add((U.LAYOUT_BAR, "children"))
     return out
 
 
@@ -283,6 +285,12 @@ class LayoutWrites(unittest.TestCase):
 
 
 class RepeatedValues(unittest.TestCase):
+    def test_glisk_copies(self):
+        # A mod can't import another's files: these are the same file in each.
+        for name, mods in (("gliskentry.js", ("orbit", "orbit-add")), ("glisk.js", ("orbit-glisk", "orbit-status"))):
+            texts = {read(f"mods/{m}/{name}") for m in mods}
+            self.assertEqual(len(texts), 1, f"{name} differs between " + ", ".join(f"mods/{m}" for m in mods) + ": copy the one changed over the other")
+
     def test_archives_allowed(self):
         archives = J.const(J.lex_file("mods/orbit/updates.js"), "ARCHIVES", "mods/orbit/updates.js")
         allowed = [f"https://{host}{path}" for host, path in U.ALLOWED.items()]
@@ -323,7 +331,7 @@ class RepeatedValues(unittest.TestCase):
         excludes = {x.strip('"') for x in re.findall(r"-x (\"[^\"]+\"|\S+)", lines[0])}
         # Hidden files: the hash skips them; install's diff doesn't need to
         # (the repo has none, so at worst a folder is copied again).
-        hashed_out = set(U.SKIP_NAMES) | {"*.d.ts", os.path.basename(U.VERSION)}
+        hashed_out = set(U.SKIP_NAMES) | {"*.d.ts", os.path.basename(U.VERSION), ".glisk"}
         self.assertEqual(excludes, hashed_out,
                          "What install.sh's diff ignores when it compares an installed folder (-x ...) and what update.py "
                          "leaves out of the hash (SKIP_NAMES, *.d.ts, VERSION) are the files Herdr or the look write "
@@ -367,7 +375,7 @@ class RepeatedValues(unittest.TestCase):
 
 def gap_patch(g):
     out = {"root": {"padding": [0, g] if g else None}, "body": {"gap": g or None, "padding": [g, 0] if g else None},
-           "work": {"gap": g or None}, "orbit": {"size": {"px": max(4, g)}}}
+           "work": {"gap": g or None}, "orbit": {"size": {"px": max(4, g)}}, "bar": {"gap": g or None}}
     if not g:
         out["sidebar"] = {"radius": None}
     return out
@@ -386,7 +394,8 @@ class Options(unittest.TestCase):
         for name, d in self.densities.items():
             want = gap_patch(d["gap"])
             want["root"]["terminal_padding"] = d["padding"]
-            want.update({"status": {"size": {"px": d["status"]}}, "sidebar-footer": {"size": {"px": d["footer"]}},
+            want["bar"]["size"] = {"px": d["status"]}
+            want.update({"sidebar-footer": {"size": {"px": d["footer"]}},
                          "sidebar": {"radius": d["radius"]}})
             for p in ("left", "right", "panel"):
                 want[f"{p}-tabs"] = {"size": {"px": d["header"] + self.line}}

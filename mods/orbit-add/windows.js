@@ -1,4 +1,5 @@
 import { appHome, readTextFile } from "herdr";
+import { gliskEntry } from "./gliskentry.js";
 
 export const WINDOWS_FILE = "orbit-windows.json";
 export const windowsPath = () => `${appHome()}/${WINDOWS_FILE}`;
@@ -11,14 +12,19 @@ export async function readWindows() {
   try { doc = JSON.parse(text); } catch (e) { return { windows: [], error: `${WINDOWS_FILE} isn't valid JSON: ${e?.message ?? e}` }; }
   const list = Array.isArray(doc) ? doc : Array.isArray(doc?.windows) ? doc.windows : null;
   if (!list) return { windows: [], error: `${WINDOWS_FILE}: no "windows" list` };
-  const bad = [];
-  const windows = list.filter((w, i) => {
-    const ok = w && typeof w.title === "string" && w.title.trim()
-      && (typeof w.mod === "string" && w.mod.trim() || typeof w.command === "string" && w.command.trim());
-    if (!ok) bad.push(i + 1);
-    return ok;
+  const bad = [], wrong = [];
+  const windows = [];
+  list.forEach((w, i) => {
+    const titled = typeof w?.title === "string" && w.title.trim();
+    if (titled && w.glisk !== undefined) {
+      const { props, problem } = gliskEntry(w, appHome());
+      if (problem) wrong.push(`${w.title}: ${problem}`);
+      else windows.push({ title: w.title, about: w.about ?? "a glisk widget", icon: w.icon, mod: "orbit-glisk", props });
+    } else if (titled && (typeof w.mod === "string" && w.mod.trim() || typeof w.command === "string" && w.command.trim())) windows.push(w);
+    else bad.push(i + 1);
   });
-  return { windows, error: bad.length ? `${WINDOWS_FILE}: entr${bad.length > 1 ? "ies" : "y"} ${bad.join(", ")} skipped (each needs "title" and "mod" or "command")` : null };
+  if (bad.length) wrong.push(`entr${bad.length > 1 ? "ies" : "y"} ${bad.join(", ")} skipped (each needs "title" and "mod", "glisk" or "command")`);
+  return { windows, error: wrong.length ? `${WINDOWS_FILE}: ${wrong.join("; ")}` : null };
 }
 
 export function fill(value, vars) {
@@ -41,6 +47,8 @@ export function configurePrompt() {
     ``,
     `Each entry has "title"; optionally "about" (a short line) and "icon" (an .svg path under ${home});`,
     `then either "mod" (a mod's folder name) with optional "props", opened in the pane the picker is in,`,
+    `or "glisk" (a .glisk file's path, or @name for a widget of the glisk library: \`glisk list\` shows them) with`,
+    `optional "data" (a .json file's path, or an object), "params" and "every" (seconds between reads of the data),`,
     `or "command" (a herdr-app command; \`herdr-app commands\` lists them) with optional "args".`,
     `"$folder" in props or args becomes the folder of that pane.`,
     ``,

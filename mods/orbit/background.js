@@ -28,9 +28,10 @@ export async function pickBackground() {
     const c = await exec("sh", ["-c", COPY, "sh", path, appHome()]);
     if (c.code !== 0) throw new Error(c.stderr.trim() || "couldn't copy it");
     await apply({ background: `backgrounds/${c.stdout.trim()}` });
+    await blurBackground();
   } finally {
     picking = false;
   }
 }
-import { apply } from "./layout.js";
+import { apply, blurBackground } from "./layout.js";
 import { appHome, exec, pickFiles } from "herdr";

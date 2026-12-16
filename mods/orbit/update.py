@@ -13,7 +13,8 @@ What the hash leaves out: VERSION itself; in the folders, hidden files,
 __pycache__, and what Herdr writes into mod folders (jsconfig.json, *.d.ts),
 as install.sh does when it compares; in layouts/orbit.json, what the orbit mod
 writes there (layout.js shape(): the look settings, the glass, the outline
-colours, the right pane's children, the side panel's views). The person's
+colours, the right pane's children, the side panel's views, the bar's
+listed mods). The person's
 settings live elsewhere (shared.json, orbit-windows.json, layouts/.state,
 data/, backgrounds/) and are never read or written here.
 
@@ -68,6 +69,7 @@ LAYOUT_NODE_WRITES = {
 LAYOUT_FRAMES = ("left-frame", "right-frame", "panel")
 LAYOUT_FRAME_SIZED = ("-cap", "-tabs")
 LAYOUT_VIEWS_STACK, LAYOUT_VIEW_PREFIX = "panel-body", "panel-v"
+LAYOUT_BAR, LAYOUT_BAR_PREFIX = "bar", "bar-w-"
 
 
 def layout_digest(data):
@@ -89,6 +91,8 @@ def layout_digest(data):
             node["children"].sort(key=lambda c: str(c.get("id")))
         if nid == LAYOUT_VIEWS_STACK and isinstance(node.get("children"), list):
             node["children"] = [c for c in node["children"] if not str(c.get("id", "")).startswith(LAYOUT_VIEW_PREFIX)]
+        if nid == LAYOUT_BAR and isinstance(node.get("children"), list):
+            node["children"] = [c for c in node["children"] if not str(c.get("id", "")).startswith(LAYOUT_BAR_PREFIX)]
         for c in node.get("children") or []:
             if isinstance(c, dict):
                 walk(c)

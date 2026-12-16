@@ -49,6 +49,7 @@ def mod_writes(root, find):
     find("work").pop("gap", None)
     find("orbit")["size"] = {"px": 6}
     find("status")["size"] = {"px": 28}
+    find("bar")["children"].append({"id": "bar-w-mine", "type": "block", "size": {"px": 160}, "content": {"mod": "mine"}})
     find("sidebar-footer")["size"] = {"px": 67}
     find("sidebar")["background"] = "#1616229e"
     find("sidebar")["radius"] = 4
@@ -525,6 +526,28 @@ class Replace(Base):
         out = self.apply()
         self.assertTrue(out.get("ok"), out)
         self.assertEqual(open(f"{self.home}/data/orbit-updates/previous/mods/orbit-new/main.js").read(), "// the person's own orbit-new")
+
+
+class Blur(unittest.TestCase):
+    """mods/orbit/blur.py, with each program that is here."""
+
+    def test_each_way(self):
+        from PIL import Image
+        spec = importlib.util.spec_from_file_location("blur", os.path.join(REPO, "mods/orbit/blur.py"))
+        B = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(B)
+        ways = [B.with_pillow] + [w for w, p in ((B.with_magick, "magick"), (B.with_ffmpeg, "ffmpeg")) if shutil.which(p)]
+        for way in ways:
+            with tempfile.TemporaryDirectory() as home:
+                picture = Image.new("RGB", (1200, 600), "white")
+                picture.paste("black", (0, 0, 600, 600))
+                picture.save(os.path.join(home, "a.jpg"))
+                got = B.blurred(home, "a.jpg", (way,))
+                self.assertEqual((got["width"], got["height"]), (1200, 600), way.__name__)
+                made = Image.open(os.path.join(home, got["blur"])).convert("L")
+                self.assertEqual(made.size, (B.WIDTH, B.WIDTH // 2), way.__name__)
+                self.assertTrue(60 < made.getpixel((B.WIDTH // 2, 200)) < 200, f"{way.__name__}: the edge is blurred")
+                self.assertEqual(B.blurred(home, "a.jpg", ()), got, "made once")
 
 
 if __name__ == "__main__":

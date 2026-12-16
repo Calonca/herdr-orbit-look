@@ -2,7 +2,7 @@ import { View, div } from "gpui-kit";
 import { spaces, run, shared, setShared, nextCommand, openOverlay, watchFolder, appHome, theme, layout, focused, panes, readTextFile, notify } from "herdr";
 import { state, leftTabs, rightEntries, entries, shownEntry, LEFT_TAB, FRAME } from "./sides.js";
 import { save, show, showRight, giveKeys, close, closeAsked, cancelAsk, newTerminal, newMod, openPending, dropPending, move, toggleSplit, toggleSidePanel, renameEntry, dropTab } from "./actions.js";
-import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share, migrateOldSettings, lookOf } from "./layout.js";
+import { apply, closePanelView, renamePanelView, movePanelView, addPanelView, share, migrateOldSettings, lookOf, blurBackground, readBar, BAR_SHOWN } from "./layout.js";
 import { pickBackground } from "./background.js";
 import { find } from "./look.js";
 import { follow } from "./split.js";
@@ -39,13 +39,14 @@ export default class Orbit extends View {
   init(_props, cx) {
     this.updates = new Updates();
     if (shared("orbit.drag")) setShared("orbit.drag", null);
+    if (shared(BAR_SHOWN)) setShared(BAR_SHOWN, null);
     cx.spawn(async (cx) => { try { await this.updates.start(cx); } catch (e) { console.log(`orbit updates: ${e}`); } });
     cx.spawn(async (cx) => { try { await renameTheme(cx); } catch (e) { console.log(`orbit: ${e}`); } });
     // Both loops use cx each time round: herdr ends a loop at its next cx use
     // once this block is gone (another layout shown), and without one they
     // would spin on.
     cx.spawn(async (cx) => {
-      try { await migrateOldSettings(); closeOldSettingsTabs(); } catch (e) { console.log(`orbit: ${e}`); }
+      try { await migrateOldSettings(); closeOldSettingsTabs(); await blurBackground(); } catch (e) { console.log(`orbit: ${e}`); }
       for (;;) {
         await cx.sleep(1);
         try { await apply(undefined, true); } catch (e) { console.log(`orbit: ${e}`); }
@@ -145,16 +146,18 @@ export default class Orbit extends View {
       st = state();
     }
     const list = rightEntries(space, st, ps);
+    // An update reloads every mod at once: the shown view may not listen yet.
+    const settled = Date.now() - this.born > 1500;
     if (!list.length || st.folded[space.id]) {
       if (!rightFrame.hidden) this.once("layout.hide", { id: rightFrame.id });
     } else {
       const want = list.find((e) => e.id === st.shown[space.id]) ?? list[0];
       if (rightFrame.hidden) this.once("layout.show", { id: rightFrame.id });
       if (right.active !== want.id && find(L, want.id)) this.once("layout.select", { stack: "right", child: want.id });
-      if (this.arrived && st.focus === "right") giveKeys(want);
+      if (this.arrived && settled && st.focus === "right") giveKeys(want);
     }
-    if (this.arrived && st.focus === "left") giveKeys({ tab: active });
-    this.arrived = false;
+    if (this.arrived && settled && st.focus === "left") giveKeys({ tab: active });
+    if (settled) this.arrived = false;
     const f = focused();
     let side = null;
     if (f?.pane) side = st.right[ps.find((p) => p.pane === f.pane)?.tab] ? "right" : "left";
@@ -171,6 +174,7 @@ export default class Orbit extends View {
     const rightAway = !rightEntries(space, st, ps).length || st.folded[space.id];
     const panelAway = gone("panel") && Date.now() > (this.panelHold ?? 0);
     if ((st.focus === "right" && rightAway) || (st.focus === "panel" && panelAway)) save({ focus: "left" });
+    this.barCheck(cx);
     if (this.space !== space.id) {
       this.space = space.id;
       const leftWant = st.pending[space.id] === "left" ? "left-pick" : LEFT_TAB;
@@ -253,8 +257,22 @@ export default class Orbit extends View {
       case "view-rename": return renamePanelView(a.id, a.name);
       case "tab-drop": return a.side === "panel" ? movePanelView(a.id, a.before) : dropTab(cx, space, a.side, entry(), a.to, a.before ?? null);
       case "view-add": return addPanelView(cx, { title: a.title, mod: a.mod, props: a.props ?? null });
-      case "background": return apply({ background: typeof a.picture === "string" ? a.picture : null });
+      case "background": await apply({ background: typeof a.picture === "string" ? a.picture : null }); return blurBackground();
     }
+  }
+
+  // The bar's settings (layout.js readBar): orbit-bar.json is read every 3 s,
+  // and the layout written again when it changed or when a listed mod starts
+  // or stops having something to show.
+  barCheck(cx) {
+    const shown = JSON.stringify(shared(BAR_SHOWN) ?? null);
+    if (this.barShown !== undefined && shown !== this.barShown) this.redraw(cx);
+    this.barShown = shown;
+    if (Date.now() - (this.barRead ?? 0) < 3000) return;
+    this.barRead = Date.now();
+    cx.spawn(async (cx) => {
+      try { if (await readBar()) this.redraw(cx); } catch (e) { console.log(`orbit: ${e}`); }
+    });
   }
 
   redraw(cx) {
@@ -277,7 +295,8 @@ export default class Orbit extends View {
   }
 
   render(cx) {
-    const surface = `${theme().surface} ${lookOf().top}`;
+    const L = lookOf();
+    const surface = `${theme().surface} ${L.top} ${L.gap && L.radius}`;
     const active = spaces().find((s) => s.active);
     const changed = this.surface !== undefined && this.surface !== surface;
     this.surface = surface;

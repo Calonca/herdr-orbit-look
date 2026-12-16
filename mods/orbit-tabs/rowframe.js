@@ -246,7 +246,8 @@ export function tabRow(host, t, L, o) {
     arrow(host, g, t, L, `d-arrow-${o.row}-right`, 1, lead, host.scroll < over).left(px(lead + width))] : [];
   return [
     rulers(host, o.faces),
-    div().absolute().left(0).w(px(g.W)).top(px(g.top ? g.H - g.band : 0)).h(px(g.band)).bg(t.surface.slice(0, 7) + "9e"),
+    backdrop({ x: g.x ?? undefined, y: g.y === null ? undefined : g.top ? g.y + g.H - g.band : g.y, w: g.W, h: g.band,
+      fill: t.surface.slice(0, 7) + "9e" }).top(px(g.top ? g.H - g.band : 0)),
     ...outline(g, { shown: clipped, line: o.line, low: o.low, ghost: ghost >= 0 && ghost === shownAt }),
     low.child(div().id(`d-tabs-${o.row}`).absolute().left(px(lead)).top(0).w(px(width)).h_full().overflow_hidden().children(tabs))
       .children(arrows)

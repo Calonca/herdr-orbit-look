@@ -102,14 +102,17 @@ errors only), look update notices (a switch).
   - `orbit-add`: the picker, in a pane, in the panel or as a dialog. It reads
     the person's own list, `orbit-windows.json` in herdr-app's home:
     `{ "windows": [ { "title", "about"?, "icon"?, "mod" + "props"? |
-    "command" + "args"? } ] }`.
+    "glisk" + "data"? + "params"? + "every"? | "command" + "args"? } ] }`.
+  - `orbit-glisk`: a glisk widget in a tab or a box of the bar, drawn by the
+    person's own `mods/glisk` (`glisk.js` copies its scripts into `.glisk/`
+    and makes its view inside this one). `gliskentry.js` reads an entry.
   - `orbit-dialogs` (`props.dialog`: `menu`, `confirm`, `switcher`, `new-tab`,
     `stat`, `update`), `orbit-spaces` (a restyled clone of Herdr's `spaces`),
     `orbit-tabs` (`pane.js`, `panel.js`), `orbit-sidebar-footer`,
     `orbit-status`, `orbit-edge`, `orbit-toast`.
 - **Shared files**, copied into each mod that imports them and kept identical:
   `look.js`, `sides.js`, `glass.js`, `rowframe.js`, `drag.js`, `tabmenu.js`,
-  `labels.js`. A mod imports only from its own folder.
+  `labels.js`, `glisk.js`, `gliskentry.js`. A mod imports only from its own folder.
 - **The outline's colour isn't in the layout file**: `orbit-edge` and the tab
   rows draw it from shared `"orbit.sides"` and `"orbit.identity"`, so a keys
   move or a space switch recolours the whole outline in one frame.
@@ -130,7 +133,9 @@ errors only), look update notices (a switch).
   `corners` blocks (0px, padding 2000) reach under the content after them.
 - Herdr has no backdrop blur: each glass block draws the blurred picture as
   its bottom layer, placed with the root's cover maths from the window size
-  and its own place, divided by the zoom.
+  and its own place, divided by the zoom. Under a pane the `corners` block
+  draws it. A person's own picture gets its blurred copy from
+  `mods/orbit/blur.py`.
 - Herdr lays blocks out on whole screen pixels: the outline is a filled path
   whose edges are on them (a ruler element measures the screen's scale).
 - Herdr's `layout()` leaves the chosen options' `set` patches out, so the
@@ -216,10 +221,11 @@ On no, nothing changes: no files, no entries, and don't ask again. On yes:
 
 ## Done when
 
-- `herdr-app check` passes for each of the 9 mods, and after
+- `herdr-app check` passes for each of the 10 mods, and after
   `layout.switch {"name": "orbit"}` `herdr-app status` lists no errors.
-- The background shows behind a see-through terminal, and the sidebar, tab
-  rows and status bar show the same picture blurred, lined up with it.
+- The panes, the sidebar, the tab rows and the status bar show the
+  background blurred, lined up with the sharp picture between them, also for
+  a picture of the person's own.
 - The pane's outline and the shown space's sidebar band are the space's
   colour; another space shows another; a worktree and its repo share one.
 - An agent reporting working, blocked or done fills its space's symbol and
