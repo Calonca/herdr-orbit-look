@@ -1,5 +1,5 @@
-0.7.0
-sha256:2ddc1ca2a65bd8a335a3464dd08b1b2ccfa979f77a3d0860a10df3969744b439
+0.8.0
+sha256:058d3e9e3acae3dcac5f56c1d85e2d1876871d9185c6601af500b34ad54772d8
 themes/catppuccin-mocha.json
 themes/everforest.json
 themes/gruvbox-dark.json
@@ -11,6 +11,7 @@ mods/orbit
 mods/orbit-add
 mods/orbit-dialogs
 mods/orbit-edge
+mods/orbit-glisk
 mods/orbit-sidebar-footer
 mods/orbit-spaces
 mods/orbit-status
