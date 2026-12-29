@@ -135,9 +135,15 @@ export default class Orbit extends View {
     const active = space.tabs.find((t) => t.active);
     const right = find(L, "right"), rightFrame = find(L, FRAME.right) ?? right;
     if (active && st.right[active.id]) {
-      const back = leftTabs(space, st).find((t) => t.id === st.last[space.id]) ?? leftTabs(space, st)[0];
+      const last = st.last[space.id];
+      const back = leftTabs(space, st).find((t) => t.id === last) ?? leftTabs(space, st)[0];
       if (back) this.once("tab.select", { id: back.id });
-      const e = rightEntries(space, st, ps).find((x) => x.kind === "term" && x.tab.id === active.id);
+      const lastClosed = last && !space.tabs.some((t) => t.id === last);
+      if (lastClosed && st.focus !== "right") {
+        this.arrived = true;
+        return;
+      }
+      const e = lastClosed ? shownEntry(space, "right") : rightEntries(space, st, ps).find((x) => x.kind === "term" && x.tab.id === active.id);
       if (e) showRight(space, e.id);
       return;
     }
