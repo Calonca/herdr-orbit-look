@@ -81,7 +81,7 @@ async function write(cx, id) {
 
 // Herdr gives a mod view no keys: one the person shows is asked to take them.
 export function giveKeys(e) {
-  const mod = e?.mod?.mod ?? state().views[e?.tab?.id]?.mod;
+  const mod = e?.mod?.mod ?? state().views[e?.tab?.id]?.mod ?? panes().find((p) => p.tab === e?.tab?.id && p.mod)?.mod;
   if (mod) run(`${mod}.focus`);
 }
 

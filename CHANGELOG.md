@@ -7,6 +7,7 @@ them, and the look's update card shows them. Older notes are on the
 ## Unreleased
 
 - **A right pane you put away stays away** when a shell on the left ends or its tab is closed.
+- **A view's tab made with `herdr-app do tab.new`** gets the keys when it is shown, without a click in it.
 
 ## 0.8.0
 
