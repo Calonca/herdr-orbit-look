@@ -4,6 +4,10 @@ The top entry's bullets are the release notes: `tools/release.sh` publishes
 them, and the look's update card shows them. Older notes are on the
 [releases page](https://github.com/Calonca/herdr-orbit-look/releases).
 
+## Unreleased
+
+- **A right pane you put away stays away** when a shell on the left ends or its tab is closed.
+
 ## 0.8.0
 
 ### Bar and widgets

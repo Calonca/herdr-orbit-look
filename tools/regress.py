@@ -61,6 +61,12 @@ Scenarios:
   split   each space keeps its own split: the divider dragged in A and in B,
           A -> B -> A gives each its own; a space never resized keeps the one
           it had
+  fold    a right pane folded away stays folded when a left shell ends (typed
+          exit, the row's middle click, tab.close), the shown one or another,
+          after another space and back and after a restart of the window;
+          its button, or its terminal's tab chosen, brings it back; not
+          folded, a left shell that ends leaves the keys in the pane that had
+          them
   settings  orbit.settings (ctrl-,) opens Herdr's Settings (its Look), no
           tab of the look's own
   terminal  the layout names no font: settings.json's font and size apply
@@ -1036,6 +1042,93 @@ def split(ids):
     check("split", "another space, never resized: the split it had", near(base), f"{left()} vs {base}")
     select(a)
     shot("split")
+
+
+def fold(ids):
+    """The right pane's terminal is a tab of the space too, after the left
+    pane's: the one Herdr goes to when the left tab before it closes."""
+    sides = lambda: shared().get("orbit.sides", {})
+    orbit = lambda what, **args: (do(f"orbit.{what} " + json.dumps(args)), quiet(0.5))
+    is_open = lambda: "right-tabs" in shared().get("orbit.places", {})
+    tabs_of = lambda sid: next(s["tabs"] for s in json.loads(sb("ls"))["spaces"] if s["id"] == sid)
+    on_right = lambda sid: [t["id"] for t in tabs_of(sid) if t["id"] in sides().get("right", {})]
+    on_left = lambda sid: [t["id"] for t in tabs_of(sid) if t["id"] not in sides().get("right", {})]
+    shown = lambda sid: next((t["id"] for t in tabs_of(sid) if t["active"]), None)
+
+    def make(folded=True):
+        sid = do("space.new", {"name": "fold", "folder": "/tmp"})["space"]
+        select(sid)
+        first = on_left(sid)[0]
+        orbit("new-terminal", space=sid, side="right")
+        wait(lambda: is_open() and on_right(sid), 6)
+        orbit("new-terminal", space=sid, side="left")
+        wait(lambda: len(on_left(sid)) == 2, 6)
+        if folded:
+            orbit("split")
+            wait(lambda: not is_open(), 6)
+        time.sleep(1)
+        return sid, first, shown(sid)
+
+    def stays(case, sid, left):
+        time.sleep(2)
+        check("fold", case, not is_open() and sides()["folded"].get(sid) and sides()["focus"] == "left" and shown(sid) in on_left(sid)
+              and len(on_left(sid)) == left, f"open {is_open()}, focus {sides()['focus']}, shown {shown(sid)}, left {on_left(sid)}")
+
+    def left_exit():
+        place = shared()["orbit.places"]["left-tabs"]
+        click(place["x"] + place["width"] / 2, place["y"] / 2)
+        time.sleep(0.4)
+        type_line("exit")
+
+    def middle_click(tab):
+        r = rows()["left"]
+        click(*at_tab(r, next(t for t in r["tabs"] if t["key"] == tab)), button=2)
+        wait(overlays)
+        time.sleep(0.4)
+        press_key("Return")
+
+    sid, _, _ = make()
+    left_exit()
+    stays("the shown left shell ends with a typed exit", sid, 1)
+    select(ids["shown"][0])
+    select(sid)
+    stays("another space and back", sid, 1)
+    sb("restart", check=True)
+    quiet(1)
+    stays("the window started again", sid, 1)
+    do("tab.select", {"id": on_right(sid)[0]})
+    check("fold", "its terminal's tab chosen: back", wait(is_open, 4) and sides()["focus"] == "right", str(sides()))
+    orbit("split")
+    wait(lambda: not is_open(), 4)
+    orbit("split")
+    check("fold", "its button: back", wait(is_open, 4))
+    do("space.close", {"id": sid, "confirmed": True})
+
+    for case, close in [("a middle click on the shown left tab", middle_click), ("tab.close of the shown left tab", lambda t: do("tab.close", {"id": t, "confirmed": True}))]:
+        sid, _, last = make()
+        close(last)
+        stays(case, sid, 1)
+        do("space.close", {"id": sid, "confirmed": True})
+
+    sid, first, _ = make()
+    middle_click(first)
+    stays("a middle click on another left tab", sid, 1)
+    do("space.close", {"id": sid, "confirmed": True})
+
+    for side in ("left", "right"):
+        sid, _, last = make(folded=False)
+        if side == "right":
+            orbit("show", space=sid, side="right", id=rows()["right"]["tabs"][0]["key"])
+        do("tab.close", {"id": last, "confirmed": True})
+        time.sleep(2)
+        tab = on_right(sid)[0] if side == "right" else shown(sid)
+        terminal = next(t["terminals"][0]["terminal"] for t in tabs_of(sid) if t["id"] == tab)
+        mark = f"keys{side}"
+        x("type", mark)
+        got = wait(lambda: mark in sb("hc", "read", terminal))
+        check("fold", f"not folded, the keys in the {side} pane: they stay there", is_open() and sides()["focus"] == side and got, str(sides()))
+        do("space.close", {"id": sid, "confirmed": True})
+    select(ids["shown"][0])
 
 
 def symbols(ids):
@@ -2556,7 +2649,7 @@ def overflow_bar(ids):
         select(ids["shown"][0])
 
 
-SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("overflow", overflow), ("bar", bar), ("blur", blur), ("glisk", glisk), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
+SCENARIOS = [("popup", popup), ("order", order), ("pin", pin), ("drag", drag), ("symbols", symbols), ("tabs", tabs), ("row", row), ("tabdrag", tabdrag), ("keys", keys), ("identity", identity), ("settings", settings), ("terminal", terminal), ("padding", padding), ("spacing", spacing), ("toast", toast), ("keep", keep), ("split", split), ("fold", fold), ("overflow", overflow), ("bar", bar), ("blur", blur), ("glisk", glisk), ("update", update), ("update-pill", update_pill), ("spacedrag", spacedrag), ("spacerules", spacerules), ("firstframe", firstframe)]
 
 
 def main():
