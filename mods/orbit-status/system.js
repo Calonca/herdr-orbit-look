@@ -1,4 +1,5 @@
 import { readTextFile, exec, home, shared } from "herdr";
+import { gpuScript, FILES, asleep, cardOf, readCards, choose } from "./gpu.js";
 
 export function bytes(n) {
   const units = ["B", "K", "M", "G", "T", "P"];
@@ -14,6 +15,10 @@ export function level(t, v) {
 }
 
 const AWAY = ["cat /proc/stat", "cat /proc/loadavg", "cat /proc/meminfo", "df -B1 --output=used,avail,size,target ~"].join("; echo @@; ");
+const GPU = gpuScript();
+// Drivers put a card's sleep off each time they are asked how busy it is
+// (amdgpu: by 5 s), so an idle card is not asked again before this many ms.
+const QUIET = 8000;
 
 export class System {
   constructor(on = null) {
@@ -27,6 +32,12 @@ export class System {
     this.load = null;
     this.mem = null;
     this.disk = null;
+    this.gpu = null;
+    this.cards = null;
+    this.nvidia = false;
+    this.quiet = 0;
+    this.gpuAsked = 0;
+    this.gpuRun = false;
     this.prev = null;
     this.asked = 0;
     this.run = null;
@@ -47,6 +58,50 @@ export class System {
       } catch (_) { }
       cx.notify();
     });
+    this.sampleGpu(cx);
+  }
+
+  sampleGpu(cx) {
+    if (this.gpuRun) return;
+    this.gpuRun = true;
+    cx.spawn(async (cx) => {
+      try {
+        const now = Date.now();
+        const card = this.cards?.length ? choose(await this.readFolders(now)) : null;
+        if (card || (this.cards && !this.nvidia)) this.gpu = card;
+        else if (now - this.gpuAsked >= 5000 && now >= this.quiet) {
+          this.gpuAsked = now;
+          this.takeGpu((await exec("sh", ["-c", GPU], { timeout: 10000 })).stdout);
+        }
+      } catch (_) { this.cards ??= []; }
+      this.gpuRun = false;
+      cx.notify();
+    });
+  }
+
+  async readFolders(now) {
+    const read = async (path) => {
+      try { return await readTextFile(path); } catch (_) { return null; }
+    };
+    const found = [];
+    for (const c of this.cards) {
+      if (asleep(await read(`${c.path}/power/runtime_status`))) continue;
+      const quiet = now < (c.quiet ?? 0);
+      const values = [];
+      for (const f of FILES) values.push(quiet && f === FILES[0] ? "0" : await read(`${c.path}/${f}`));
+      const card = cardOf(values, c.sleeps);
+      if (card.sleeps && card.busy === 0 && !quiet) c.quiet = now + QUIET;
+      found.push(card);
+    }
+    return found;
+  }
+
+  takeGpu(text) {
+    const { found, folders, nvidia } = readCards(text);
+    this.cards = folders;
+    this.nvidia = nvidia;
+    this.gpu = choose(found);
+    if (this.gpu?.sleeps && this.gpu.busy === 0) this.quiet = Date.now() + QUIET;
   }
 
   sampleDisk(cx) {
@@ -64,10 +119,12 @@ export class System {
     this.asked = Date.now();
     cx.spawn(async (cx) => {
       try {
-        const [stat, load, mem, disk] = (await exec("sh", ["-c", AWAY], { on: this.on, timeout: 10000 })).stdout.split("@@\n");
+        const ask = this.asked >= this.quiet;
+        const [stat, load, mem, disk, gpu] = (await exec("sh", ["-c", ask ? `${AWAY}; echo @@; ${GPU}` : AWAY], { on: this.on, timeout: 10000 })).stdout.split("@@\n");
         if (this.run === run) {
           this.takeUse(stat, load, mem);
           this.takeDisk(disk);
+          if (ask) this.takeGpu(gpu);
         }
       } catch (_) { }
       if (this.run === run) this.run = null;

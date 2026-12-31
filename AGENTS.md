@@ -28,7 +28,7 @@ herdr-app's home by `install.sh`. It needs herdr-app 0.1.20 or later.
 ## Checking a change
 
 - `python3 tools/test_ties.py`, `python3 tools/test_update.py`
-- `node tools/identity-test.mjs`, `node tools/taskbar-test.mjs`, `node tools/carry-test.mjs`, `node tools/icon-test.mjs`
+- `node tools/identity-test.mjs`, `node tools/taskbar-test.mjs`, `node tools/carry-test.mjs`, `node tools/icon-test.mjs`, `node tools/gpu-test.mjs`
 - `herdr-app check mods/<mod>` for every mod you changed.
 - `tools/regress.py` drives the look in the sandbox with real clicks (`-k <scenario>`,
   `--reuse`); it needs Pillow. Use it for anything you can see.

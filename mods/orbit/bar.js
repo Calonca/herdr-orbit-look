@@ -1,6 +1,6 @@
 // The bottom bar's settings: orbit-bar.json in herdr-app's home, the person's
 // own file (never installed, never overwritten):
-//   { "bar": ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"],
+//   { "bar": ["sidebar", "spaces", "notices", "space", "cpu", "gpu", "ram", "disk", "clock"],
 //     "widgets": [{ "mod": "my-widget", "width": 160 }] }
 // "bar": orbit-status' own widgets, in the order drawn; "space" is the stretch
 // that pushes what follows to the right. "widgets": mods shown after the bar's
@@ -12,7 +12,7 @@
 // file without a window.
 import { gliskEntry } from "./gliskentry.js";
 
-export const BAR = ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"];
+export const BAR = ["sidebar", "spaces", "notices", "space", "cpu", "gpu", "ram", "disk", "clock"];
 export const WIDTH = 160;
 
 // { bar, widgets: [{ mod, props, width, box }], problems: [text], broken } of the

@@ -14,10 +14,11 @@ const ARROW = 20;
 const METERS = [6, 5, 4];
 // What the bar draws, in order, unless orbit-bar.json's "bar" lists another
 // (the orbit mod reads it and shares it: mods/orbit/bar.js, the same names).
-const BAR = ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"];
+const BAR = ["sidebar", "spaces", "notices", "space", "cpu", "gpu", "ram", "disk", "clock"];
 
 const POPUPS = {
   cpu: { title: "cpu", width: 300, height: 260 },
+  gpu: { title: "graphics", width: 300, height: 150 },
   ram: { title: "memory", width: 300, height: 150 },
   disk: { title: "disk", width: 300, height: 180 },
 };
@@ -142,6 +143,9 @@ export default class OrbitStatus extends View {
     const stats = {
       cpu: () => usage("cpu", (s) => s.cpu, (s) => s.cpu === null ? null
         : `total ${pct(s.cpu)}${s.load ? `, load ${s.load.map((x) => x.toFixed(2)).join(" ")}` : ""}`),
+      gpu: () => usage("gpu", (s) => s.gpu && s.gpu.busy, (s) => s.gpu && [`busy ${pct(s.gpu.busy)}`,
+        s.gpu.own && `own memory ${bytes(s.gpu.own.used)} of ${bytes(s.gpu.own.total)}`,
+        s.gpu.shared && `shared ${bytes(s.gpu.shared.used)} of ${bytes(s.gpu.shared.total)}`].filter(Boolean).join(", ")),
       ram: () => usage("ram", (s) => s.mem && s.mem.used / s.mem.total, (s) => s.mem
         && `used ${bytes(s.mem.used)} of ${bytes(s.mem.total)} (${pct(s.mem.used / s.mem.total)})`),
       disk: () => usage("disk", (s) => s.full(), (s) => s.full() === null ? null

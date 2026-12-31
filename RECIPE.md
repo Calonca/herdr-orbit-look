@@ -4,7 +4,7 @@ A dark, glassy workspace over a generated space picture. Each space gets a
 colour and a symbol of its own, and the pane you're in is outlined in it, with
 its tabs as the bottom of that outline. Two panes side by side, each with its
 own tabs; a side panel of views; a sidebar of your spaces with their branches;
-a status bar with cpu, ram, disk and what your agents are doing.
+a status bar with cpu, gpu, ram, disk and what your agents are doing.
 
 ![Orbit](preview.png)
 
@@ -42,7 +42,7 @@ sees.
 - **Side panel**, hidden at first: views (files, changes, agents), framed like
   a pane.
 - **Status bar**: the sidebar toggle, the taskbar (a card per pinned, shown or
-  active space; it scrolls like a tab row when too full), cpu, ram and disk (a bar per machine; a click opens the
+  active space; it scrolls like a tab row when too full), cpu, gpu, ram and disk (a bar per machine; a click opens the
   details), the clock.
 - **Dialogs**: close, switcher, "make tab N", menus, the update card.
 
@@ -125,8 +125,9 @@ errors only), look update notices (a switch).
   `themes/*.json`: the seven themes. `scripts/space.py`, `blur.py` and
   `glyphs.py` render the art.
 - **Programs it runs**: `git status` and `git rev-parse` in each space's
-  folder (on its machine), `hc machine ls --json`, `df`; it reads `/proc`
-  (cpu, ram and disk are Linux only), and `cp`s a chosen picture.
+  folder (on its machine), `hc machine ls --json`, `df`,
+  `nvidia-smi` where no card is in `/sys/class/drm` (every 5 s at most); it reads `/proc` and `/sys`
+  (cpu, gpu, ram and disk are Linux only), and `cp`s a chosen picture.
 
 ## Why it is built this way
 
