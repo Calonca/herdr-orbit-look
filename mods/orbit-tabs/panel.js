@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { props, run, theme, layout, openOverlay, spaces } from "herdr";
+import { props, run, shared, theme, layout, openOverlay, spaces } from "herdr";
 import { look, PANEL_MIN, glass, find, ask, keysIn, spaceLook } from "./look.js";
 import { tabRow, muted, rowGlass, remember, editKit, inColumn } from "./rowframe.js";
 import { dragKit } from "./drag.js";
@@ -46,7 +46,8 @@ export class PanelRow {
     const edit = editKit(this, (key, name) => ask("view-rename", { id: key, name }));
     edit.asked("panel", (key) => { const c = views.find((x) => x.id === key); return c ? c.title ?? c.id : null; });
     const drag = dragKit(this, "panel", ident, (i, cx) => { const c = views[i]; if (c) edit.begin(cx, c.id, c.title ?? c.id); });
-    const faces = [...views.map((c) => ({ key: c.id, label: c.title ?? c.id, icon: ICON, tint: true, drag: { to: [] },
+    const icons = shared("orbit.icons") ?? {};
+    const faces = [...views.map((c) => ({ key: c.id, label: c.title ?? c.id, icon: ICON, tint: true, drawing: icons[c.id] ?? null, drag: { to: [] },
       field: edit.on(c.id) ? edit.width(c.title ?? c.id) : null, tip: "drag to move · double-click: rename · middle-click: close" })),
     { key: PICK, label: "+", after: ICON, tint: true, drag: null, tip: "show something else in the panel" }];
     const wire = (el, f) => {

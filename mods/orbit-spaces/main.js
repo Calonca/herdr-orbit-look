@@ -4,7 +4,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { look, glass, spaceLook, probeColor, accentBand } from "./look.js";
+import { look, glass, spaceLook, probeColor, accentBand, spaceStatus } from "./look.js";
 import { backdrop, orbitPlace, orbitRadius, zoom, viewport } from "./glass.js";
 import { spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, props, focused } from "herdr";
 import { DRAG, START, GHOST, DragLayer, dragging, pointer, face, shape, slots } from "./drag.js";
@@ -347,7 +347,7 @@ export default class Spaces extends View {
       .hover((s) => s.bg(t.hover))
       .on_click(() => run("space.select", { id: w.id }))
       .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().text_color(tone(t, w.status)).child(glyph(w.status)));
+      .child(div().text_color(tone(t, spaceStatus(w))).child(glyph(spaceStatus(w))));
   }
 
   render(cx) {

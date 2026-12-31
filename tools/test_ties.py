@@ -287,7 +287,9 @@ class LayoutWrites(unittest.TestCase):
 class RepeatedValues(unittest.TestCase):
     def test_glisk_copies(self):
         # A mod can't import another's files: these are the same file in each.
-        for name, mods in (("gliskentry.js", ("orbit", "orbit-add")), ("glisk.js", ("orbit-glisk", "orbit-status"))):
+        for name, mods in (("gliskentry.js", ("orbit", "orbit-add")), ("glisk.js", ("orbit-glisk", "orbit-status")),
+                           ("iconkey.js", ("orbit", "orbit-add", "orbit-glisk")),
+                           ("drawing.js", ("orbit-add", "orbit-tabs"))):
             texts = {read(f"mods/{m}/{name}") for m in mods}
             self.assertEqual(len(texts), 1, f"{name} differs between " + ", ".join(f"mods/{m}" for m in mods) + ": copy the one changed over the other")
 

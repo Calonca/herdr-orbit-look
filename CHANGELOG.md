@@ -8,6 +8,8 @@ them, and the look's update card shows them. Older notes are on the
 
 - **A right pane you put away stays away** when a shell on the left ends or its tab is closed.
 - **A view's tab made with `herdr-app do tab.new`** gets the keys when it is shown, without a click in it.
+- **A space's symbol turns green only once none of its agents works any more**, not as soon as the first one is done.
+- **Tabs with icons of their own**, small [glisk](https://github.com/Calonca/glisk) drawings: a widget's own, one given with the tab, or one an agent sets for any tab with a one-line command. The new-window list shows them too, and each agent's own icon.
 
 ## 0.8.0
 

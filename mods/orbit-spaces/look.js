@@ -1,5 +1,5 @@
 import { div, svg } from "gpui-kit";
-import { theme, shared, setShared } from "herdr";
+import { agents, theme, shared, setShared } from "herdr";
 
 export const GENERATED = { image: "mods/orbit/backgrounds/space.png", blur: "mods/orbit/backgrounds/space-blur.png", width: 2560, height: 1600 };
 
@@ -26,6 +26,14 @@ export function statusColor(status) {
   return k ? theme()[k] : null;
 }
 
+/** A space's state for its icon: blocked, then working, then done, so it is green only once none
+ *  of its agents works any more. Herdr's own order puts done before working. */
+export function spaceStatus(space) {
+  const status = space?.status;
+  if (status !== "done") return status;
+  return agents().some((a) => a.space === space.id && a.status === "working") ? "working" : status;
+}
+
 export function accentBand(color) {
   return color.slice(0, 7) + "29";
 }
@@ -38,7 +46,7 @@ export function probeColor(where, color) {
 
 export function spaceSymbol(space, r, outline, where = null) {
   const { glyph } = spaceLook(space);
-  const fill = statusColor(space?.status);
+  const fill = statusColor(spaceStatus(space));
   if (where && shared("orbit.probe") === true) {
     const key = `${where}:${space.id}`, all = shared("orbit.probe.symbols") ?? {};
     const now = { glyph, fill: fill ?? null };

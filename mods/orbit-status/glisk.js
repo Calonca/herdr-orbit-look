@@ -51,6 +51,12 @@ function shown(Glisk, opts, every, bar, owner) {
 
     async options() { return opts; }
 
+    async refresh(...how) {
+      const r = await super.refresh(...how);
+      owner.onRead?.(this);
+      return r;
+    }
+
     expand(cx) { if (!bar) super.expand(cx); }
 
     resized(size, cx) {

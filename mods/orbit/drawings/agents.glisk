@@ -1,0 +1,4 @@
+rect 2 5 12 8.5 radius=2.5 hollow stroke=1.75 color="cyan"
+line 8 5 8 2 stroke=1.75 color="cyan"
+circle 5.75 9.25 1.1 color="cyan"
+circle 10.25 9.25 1.1 color="cyan"

@@ -4,6 +4,7 @@ import { shared } from "herdr";
 import { LINE } from "./look.js";
 import { backdrop, zoom, viewport } from "./glass.js";
 import { dragged, publish } from "./drag.js";
+import { SIZE, drawn } from "./drawing.js";
 
 export function muted(border, ring, focused) {
   if (!focused) return border;
@@ -41,7 +42,7 @@ const PAD = 11, GAP = 4, DOT = 10, ICON = 17, NARROW = 60, ARROW = 20;
 // `room`: the widest narrow first, then the row scrolls (`host.scroll`)
 // between two arrows, `lead` wide each.
 export function tabPlaces(host, g, faces, room, shownAt) {
-  const natural = faces.map((f) => g.px(2 * PAD + (f.dot || f.ring ? DOT : 0) + (f.icon ? ICON : 0) + (f.after ? 15 : 0))
+  const natural = faces.map((f) => g.px(2 * PAD + (f.dot || f.ring ? DOT : 0) + (f.drawing ? SIZE + 4 : f.icon ? ICON : 0) + (f.after ? 15 : 0))
     + (f.field ? g.px(f.field) : g.snap((host.texts?.[f.key] ?? 7.4 * g.z * f.label.length) + 1)));
   const gap = g.px(GAP), gaps = gap * Math.max(0, faces.length - 1);
   const wide = (i, cap) => (faces[i].field ? natural[i] : Math.min(natural[i], cap));
@@ -121,10 +122,11 @@ export function rulers(host, faces) {
 }
 
 export function face(f, color, tint, { ghost = false, field = null } = {}) {
+  const own = f.drawing ? drawn(f.drawing, tint, ghost ? grey : null) : null;
   return [
     f.dot || f.ring ? div().size(6).mr(4).flex_none().rounded(3)
       .when(Boolean(f.dot), (el) => el.bg(ghost ? color : f.dot)).when(!f.dot, (el) => el.border(1).border_color(ghost ? color : f.ring)) : null,
-    f.icon ? (f.tint || ghost ? svg(f.icon).size(12).mr(5).flex_none().text_color(ghost ? color : tint)
+    own ? own.mr(4) : f.icon ? (f.tint || ghost ? svg(f.icon).size(12).mr(5).flex_none().text_color(ghost ? color : tint)
       : image(f.icon).w(12).h(12).mr(5).flex_none()) : null,
     field ?? div().min_w(0).truncate().child(f.label),
     f.after ? svg(f.after).size(12).ml(3).flex_none().text_color(tint) : null,

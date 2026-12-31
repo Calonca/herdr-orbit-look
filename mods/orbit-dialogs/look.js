@@ -1,4 +1,4 @@
-import { theme, shared, run } from "herdr";
+import { agents, theme, shared, run } from "herdr";
 
 export const GENERATED = { image: "mods/orbit/backgrounds/space.png", blur: "mods/orbit/backgrounds/space-blur.png", width: 2560, height: 1600 };
 
@@ -19,6 +19,14 @@ export function glyphPath(kind, filled) {
 export function statusColor(status) {
   const k = { blocked: "ansi1", working: "ansi3", done: "ansi2" }[status];
   return k ? theme()[k] : null;
+}
+
+/** A space's state for its icon: blocked, then working, then done, so it is green only once none
+ *  of its agents works any more. Herdr's own order puts done before working. */
+export function spaceStatus(space) {
+  const status = space?.status;
+  if (status !== "done") return status;
+  return agents().some((a) => a.space === space.id && a.status === "working") ? "working" : status;
 }
 
 // Asks the orbit mod for a change: the command "orbit.<what> <args as JSON>"

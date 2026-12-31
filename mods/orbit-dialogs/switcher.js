@@ -1,7 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, shared, run, theme, props, closeOverlay } from "herdr";
-import { look, spaceLook, glyphPath, statusColor } from "./look.js";
+import { look, spaceLook, glyphPath, statusColor, spaceStatus } from "./look.js";
 
 export class Switcher {
   init(_props, cx) {
@@ -31,7 +31,7 @@ export class Switcher {
     const row = (s, i) => {
       const on = i === this.at;
       const { color, glyph } = spaceLook(s);
-      const fill = statusColor(s.status);
+      const status = spaceStatus(s), fill = statusColor(status);
       return h_flex().id(`sw-${s.id}`).h(42).px(18).gap(14).items_center().flex_none()
         .when(on, (el) => el.bg(t.selected))
         .hover((el) => el.bg(t.hover))
@@ -41,7 +41,7 @@ export class Switcher {
           .child(svg(glyphPath(glyph, false)).absolute().size(16).text_color(color)))
         .child(div().max_w(260).truncate().text_size(16).text_color(t.foreground).when(on, (el) => el.font_semibold()).child(s.name))
         .child(div().flex_1().truncate().text_size(14).text_color(t.muted).child(s.machine ?? "local"))
-        .when(Boolean(s.status) && s.status !== "idle", (el) => el.child(div().text_size(13).text_color(t.muted).child(s.status)));
+        .when(Boolean(status) && status !== "idle", (el) => el.child(div().text_size(13).text_color(t.muted).child(status)));
     };
     return v_flex().id("orbit-switcher").track_focus(this.handle).w_full().py(14)
       .bg(t.surface.slice(0, 7) + "f2").border(2).border_color(t.border).rounded(look().radius).text_color(t.foreground)

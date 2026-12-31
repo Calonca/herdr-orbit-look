@@ -106,13 +106,18 @@ errors only), look update notices (a switch).
   - `orbit-glisk`: a glisk widget in a tab or a box of the bar, drawn by the
     person's own `mods/glisk` (`glisk.js` copies its scripts into `.glisk/`
     and makes its view inside this one). `gliskentry.js` reads an entry.
+  - Tab icons: `orbit`'s `icons.js` works them out (`iconread.js`: what it reads
+    on each machine) into shared `"orbit.icons"`, by tab id; `orbit-tabs`'
+    `drawing.js` paints them. `orbit-glisk` leaves a shown widget's icon, bound
+    to its data, in `"orbit.icons.live"` under `iconkey.js`'s key.
   - `orbit-dialogs` (`props.dialog`: `menu`, `confirm`, `switcher`, `new-tab`,
     `stat`, `update`), `orbit-spaces` (a restyled clone of Herdr's `spaces`),
     `orbit-tabs` (`pane.js`, `panel.js`), `orbit-sidebar-footer`,
     `orbit-status`, `orbit-edge`, `orbit-toast`.
 - **Shared files**, copied into each mod that imports them and kept identical:
   `look.js`, `sides.js`, `glass.js`, `rowframe.js`, `drag.js`, `tabmenu.js`,
-  `labels.js`, `glisk.js`, `gliskentry.js`. A mod imports only from its own folder.
+  `labels.js`, `glisk.js`, `gliskentry.js`, `iconkey.js`,
+  `drawing.js`. A mod imports only from its own folder.
 - **The outline's colour isn't in the layout file**: `orbit-edge` and the tab
   rows draw it from shared `"orbit.sides"` and `"orbit.identity"`, so a keys
   move or a space switch recolours the whole outline in one frame.

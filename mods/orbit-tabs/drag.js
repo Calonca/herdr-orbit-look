@@ -40,10 +40,10 @@ export function dragKit(host, row, color, double = null) {
     host.press = null;
     const view = viewport(), space = spaces().find((s) => s.active);
     if (!p?.face.drag || !view || !space || dragged()) return;
-    const { key, label, dot, ring, icon, tint } = p.face;
+    const { key, label, dot, ring, icon, tint, drawing } = p.face;
     const f = focused();
     setShared(DRAG, { n: Date.now(), space: space.id, row, key, to: p.face.drag.to, color, over: null, at, grab: p.grab, w: p.w,
-      face: { key, label, dot, ring, icon, tint }, back: f?.pane ? { pane: f.pane } : f?.terminal ? { terminal: f.terminal } : null });
+      face: { key, label, dot, ring, icon, tint, drawing }, back: f?.pane ? { pane: f.pane } : f?.terminal ? { terminal: f.terminal } : null });
     host.layer = openOverlay({ mod: "orbit-tabs", kind: "window", frame: "none", at: { x: 0, y: 0 },
       width: view.width / zoom(), height: view.height / zoom(), props: { drag: true } });
     cx.notify();

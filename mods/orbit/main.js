@@ -8,6 +8,7 @@ import { find } from "./look.js";
 import { follow } from "./split.js";
 import { lookUpRepos, publish } from "./identity.js";
 import { Updates } from "./updates.js";
+import { Icons } from "./icons.js";
 
 const RECENT = "orbit.recent";
 
@@ -42,6 +43,7 @@ export default class Orbit extends View {
     if (shared(BAR_SHOWN)) setShared(BAR_SHOWN, null);
     cx.spawn(async (cx) => { try { await this.updates.start(cx); } catch (e) { console.log(`orbit updates: ${e}`); } });
     cx.spawn(async (cx) => { try { await renameTheme(cx); } catch (e) { console.log(`orbit: ${e}`); } });
+    new Icons().start(cx);
     // Both loops use cx each time round: herdr ends a loop at its next cx use
     // once this block is gone (another layout shown), and without one they
     // would spin on.
