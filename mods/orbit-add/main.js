@@ -1,11 +1,18 @@
-import { View, div, svg } from "gpui-kit";
+import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { run, theme, props, closeOverlay, spaces, panes, knownAgents, shared, setShared, layout, notify } from "herdr";
 import { look, find, ask } from "./look.js";
+import { coloured, drawn } from "./drawing.js";
+import { iconKey } from "./iconkey.js";
 import { readWindows, fill, configurePrompt, windowsPath } from "./windows.js";
 
 const ICON = "mods/orbit-add";
 const KNOWN = "orbit.add.known";
+const WANTED = "orbit.icons.wanted", LIST = "orbit.icons.list";
+const wantedKey = (w) => iconKey(w.mod ?? "", w.props);
+const OWN = ["files", "changes", "agents", "herdr-settings", "configure-windows"];
+const iconOf = (w) => (typeof w.icon === "string" && w.icon.trim() ? { icon: w.icon } : null);
+const wants = (w) => (w.mod || iconOf(w) ? { mod: w.mod ?? null, props: w.props || iconOf(w) ? { ...w.props, ...iconOf(w) } : null } : null);
 const FRAME = { left: "left-frame", right: "right-frame" };
 const PICK = { left: "left-pick", right: "right-pick" };
 
@@ -50,7 +57,7 @@ export default class OrbitAdd extends View {
     cx.spawn(async (cx) => {
       try {
         const agents = (await knownAgents({ on: this.space()?.machine ?? null })).filter((a) => a.installed);
-        keep(cx, { agents: agents.map((a) => ({ name: a.name, key: a.key ?? null, run: a.run })) });
+        keep(cx, { agents: agents.map((a) => ({ name: a.name, key: a.key ?? null, run: a.run, icon: a.icon ?? null, tint: a.tint ?? false })) });
       } catch (_) {}
     });
   }
@@ -60,6 +67,7 @@ export default class OrbitAdd extends View {
       let next;
       try { next = await readWindows(); } catch (e) { next = { windows: [], error: String(e?.message ?? e) }; }
       if (JSON.stringify(next) !== JSON.stringify(this.windows)) { this.windows = next; cx.notify(); }
+      if (!next.error) this.want();
     });
   }
 
@@ -88,7 +96,7 @@ export default class OrbitAdd extends View {
     const panel = this.panel();
     const side = this.side();
     const term = (extra) => () => side ? ask("new-terminal", { space, side, extra }) : run("tab.new", { space, ...extra });
-    const view = (name, mod, about, extra = {}) => ({ name, mark: "widget", about,
+    const view = (name, mod, about, extra = {}) => ({ name, mark: "widget", about, wants: { mod, props: extra.props ?? null },
       open: () => panel
         ? ask("view-add", { title: name, mod, props: extra.props ?? null })
         : side ? ask("new-mod", { space, side, title: name, mod, props: extra.props ?? null })
@@ -96,7 +104,7 @@ export default class OrbitAdd extends View {
     const tabsOnly = panel ? [] : null;
     const all = [
       ...(tabsOnly ?? [{ name: "shell", mark: "terminal", about: "a new tab with a terminal", open: term({}) },
-        ...this.agents.map((a) => ({ name: a.name.toLowerCase(), mark: "terminal", about: `a new tab running ${a.run.join(" ")}`,
+        ...this.agents.map((a) => ({ name: a.name.toLowerCase(), mark: "terminal", program: a.icon ? { icon: a.icon, tint: a.tint } : null, about: `a new tab running ${a.run.join(" ")}`,
           open: term({ name: a.key ?? a.name, argv: a.run }) }))]),
       { ...view("files", "files", "this space's files"), pill: "herdr" },
       { ...view("changes", "changes", "unpushed changes, file by file"), pill: "herdr" },
@@ -104,18 +112,18 @@ export default class OrbitAdd extends View {
       ...this.windows.windows.map((w) => {
         const about = w.about ?? (w.mod ? `the ${w.mod} mod` : w.command);
         const vars = { folder: this.folder() };
-        const row = w.mod
-          ? view(w.title, w.mod, about, w.props ? { props: fill(w.props, vars) } : {})
-          : { name: w.title, mark: "widget", about,
+        const wanted = wants(w);
+        return w.mod
+          ? { ...view(w.title, w.mod, about, wanted.props ? { props: { ...fill(w.props ?? {}, vars), ...iconOf(w) } } : {}), wants: wanted }
+          : { name: w.title, mark: "widget", about, wants: wanted,
             open: (cx) => {
               if (side) ask("drop-pending", { space, side });
               cx.spawn(async (cx) => { await cx.sleep(300); run(w.command, fill(w.args ?? {}, vars)); });
             } };
-        return { ...row, icon: typeof w.icon === "string" && w.icon.endsWith(".svg") ? w.icon : null };
       }),
-      ...(tabsOnly ?? [{ name: "herdr settings", mark: "widget", about: "the look's density, corners, gap and tab rows, the theme, fonts, keys, machines",
+      ...(tabsOnly ?? [{ name: "herdr settings", mark: "widget", wants: { mod: "herdr-settings", props: null }, about: "the look's density, corners, gap and tab rows, the theme, fonts, keys, machines",
         open: () => run("app.settings", { section: "look" }) }]),
-      { name: "configure windows…", mark: "widget", about: "add any mod here: copies a prompt for your agent", stay: true,
+      { name: "configure windows…", mark: "widget", wants: { mod: "configure-windows", props: null }, about: "add any mod here: copies a prompt for your agent", stay: true,
         open: (cx) => {
           cx.write_to_clipboard(configurePrompt());
           notify({ title: "Prompt copied", body: `Paste it to your agent, or edit ${windowsPath()}`, level: "info" });
@@ -123,6 +131,26 @@ export default class OrbitAdd extends View {
     ];
     const f = this.filter.toLowerCase();
     return f ? all.filter((r) => `${r.name} ${r.about}`.toLowerCase().includes(f)) : all;
+  }
+
+  // The orbit mod works the rows' icons out (its icons.js): the same for every
+  // copy of the list, whatever its folder.
+  want() {
+    const all = [...OWN.map((mod) => ({ mod, props: null })), ...this.windows.windows.map(wants).filter(Boolean)];
+    const wanted = Object.fromEntries(all.map((w) => [wantedKey(w), w]));
+    if (JSON.stringify(shared(WANTED)) !== JSON.stringify(wanted)) setShared(WANTED, wanted);
+  }
+
+  // On the selected row an icon with colours of its own stands on a plate, one
+  // without takes the row's text colour.
+  icon(row, on, t) {
+    const own = row.wants ? (shared(LIST) ?? {})[wantedKey(row.wants)] : null;
+    const picture = !own && row.program && !row.program.tint;
+    const plate = on && (picture || Boolean(own && coloured(own)));
+    const color = !on ? t.muted : plate ? t.foreground : t.accent_foreground;
+    const el = (own ? drawn(own, color) : null) ?? (picture ? image(row.program.icon).w(14).h(14).flex_none()
+      : svg(row.program?.icon ?? `${ICON}/${row.mark}.svg`).size(14).flex_none().text_color(color));
+    return h_flex().size(22).flex_none().items_center().justify_center().rounded(4).when(plate, (box) => box.bg(t.surface.slice(0, 7))).child(el);
   }
 
   go(row, cx) {
@@ -161,11 +189,11 @@ export default class OrbitAdd extends View {
       .child(Input.new(this.input).h(36).px(12).rounded(4).border(1).border_color(t.input).bg(t.chrome).text_size(14).text_color(t.foreground))
       .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().children(rows.map((r, i) => {
         const on = i === this.at;
-        return h_flex().id(`add-${i}`).h(32).px(10).gap(10).items_center().rounded(4).flex_none()
+        return h_flex().id(`add-${i}`).h(32).pl(6).pr(10).gap(8).items_center().rounded(4).flex_none()
           .when(on, (el) => el.bg(t.accent).text_color(t.accent_foreground))
           .when(!on, (el) => el.hover((s) => s.bg(t.foreground.slice(0, 7) + "1a")))
           .on_click((_e, cx) => this.go(r, cx))
-          .child(svg(r.icon ?? `${ICON}/${r.mark}.svg`).size(13).flex_none().text_color(on ? t.accent_foreground : t.muted))
+          .child(this.icon(r, on, t))
           .child(div().flex_none().text_size(14).child(r.name))
           .when(Boolean(r.pill), (el) => el.child(div().flex_none().px(6).rounded(999).border(1)
             .border_color(on ? t.accent_foreground : t.border).text_size(11)

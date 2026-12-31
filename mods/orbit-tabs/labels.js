@@ -2,8 +2,8 @@ import { panes } from "herdr";
 
 export const WIDGET = "mods/orbit-tabs/widget.svg";
 
-export function main(tab) {
-  const mine = panes().filter((p) => p.tab === tab.id);
+export function main(tab, ps = panes()) {
+  const mine = ps.filter((p) => p.tab === tab.id);
   return mine.find((p) => p.program?.agent) ?? mine[0];
 }
 

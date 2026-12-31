@@ -1,0 +1,5 @@
+rect 2.25 2.25 4.5 4.5 radius=1 hollow stroke=1.75 color="muted"
+rect 9.25 2.25 4.5 4.5 radius=1 hollow stroke=1.75 color="muted"
+rect 2.25 9.25 4.5 4.5 radius=1 hollow stroke=1.75 color="muted"
+line 11.5 8.75 11.5 14.25 stroke=1.75 color="fg"
+line 8.75 11.5 14.25 11.5 stroke=1.75 color="fg"

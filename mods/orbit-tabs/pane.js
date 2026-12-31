@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, spaces, props, theme, openOverlay, layout } from "herdr";
+import { panes, spaces, props, shared, theme, openOverlay, layout } from "herdr";
 import { look, glass, find, ask, keysIn, spaceLook, statusColor, probeColor } from "./look.js";
 import { mark, main, WIDGET } from "./labels.js";
 import { state, LEFT_TAB, entries, entryLabel, isSplit, crosses } from "./sides.js";
@@ -44,6 +44,7 @@ export class PaneRow {
       if (e && e.kind !== "pick") edit.begin(cx, e.id, entryLabel(e));
     });
     const other = side === "left" ? "right" : "left";
+    const icons = shared("orbit.icons") ?? {};
     const paneOf = (e) => (e.kind === "tab" ? main(e.tab) : e.kind === "term" ? e.pane : null);
     const faces = list.map((e) => {
       const pane = paneOf(e);
@@ -51,6 +52,7 @@ export class PaneRow {
       const m = e.kind === "mod" || e.kind === "pick" ? { icon: WIDGET, tint: true } : mark(pane);
       const dot = statusColor(status);
       return { key: e.id, label: entryLabel(e), dot, ring: !dot && pane?.program?.agent ? t.muted : null, icon: m?.icon ?? null, tint: m?.tint ?? false,
+        drawing: icons[e.kind === "tab" || e.kind === "term" ? e.tab.id : e.id] ?? null,
         field: edit.on(e.id) ? edit.width(entryLabel(e)) : null,
         drag: e.kind === "pick" ? null : { to: isSplit() && crosses(space, side, e, st, ps) ? [other] : [] },
         tip: e.kind === "pick" ? "pick what this window shows · middle-click: put it away" : "drag to move · double-click: rename · middle-click: close" };

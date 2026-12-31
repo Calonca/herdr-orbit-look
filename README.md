@@ -175,7 +175,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
     "configure windows…". Type to filter, ↑/↓, Enter, Esc puts back what was
     shown.
   - Your own list is `orbit-windows.json` in herdr-app's home. Each entry is
-    a `title`, an optional `about` and `icon` (an .svg under that folder),
+    a `title`, an optional `about` and `icon` (an .svg under that folder,
+    or a [drawing](#icons-for-tabs); without one, the widget's or mod's own),
     then either a `mod` (a folder in `mods/`) with optional `props`, opened in
     the pane, or a `glisk` widget ([below](#glisk-widgets)), or a `command`
     (any herdr-app command) with optional `args`.
@@ -313,6 +314,38 @@ Paths start with `/` or `~/`, or are relative to herdr-app's home. The files
 and the commands a library widget runs are this computer's, also in a space
 on another machine.
 
+## Icons for tabs
+
+With many tabs of one kind, give each its own icon: a drawing in
+[glisk](https://github.com/Calonca/glisk)'s shapes on 16 × 16, a shape a line,
+or one or two letters or digits; picture characters are refused. A shape
+without a `color` is drawn as the other icons there are (muted, the tab's text
+colour when it is shown), so whoever gives the drawing decides, shape by shape,
+what is coloured. A tab shows the first of these it has, else its program's
+icon as before:
+
+1. A file named after its terminal or its tab's id, in `tab-icons/` in
+   herdr-app's home on the space's machine. An agent gives its own tab one, and
+   takes it away, with
+
+   ```sh
+   echo 'circle 8 8 6 color="good"' > ~/.config/herdr-app/tab-icons/$HC_TERMINAL_ID
+   rm ~/.config/herdr-app/tab-icons/$HC_TERMINAL_ID
+   ```
+
+   (`herdr-app ls` has the ids of other tabs.) It shows within two seconds, ten
+   on another machine, and stays after a restart; the files of closed tabs are
+   deleted.
+2. The prop `icon` it was opened with (an entry's `icon` in `orbit-windows.json`):
+   `herdr-app do tab.new '{"mod": "orbit-glisk", "props": {"widget": "@diff", "icon": "D"}}'`.
+3. The widget's own, `canvas 16 16 layer="tab"` in its file, which follows its
+   data; for another mod, a drawing in `mods/<mod>/tab.glisk`.
+
+The new-window list shows each row with the icon its tab would get.
+
+`glisk icon -e 'DRAWING'` says what is wrong with one that doesn't show. It
+needs a glisk that has the `icon` command.
+
 ## Keys
 
 `keys.json`'s `"layout:orbit"` section, on the pane with the keys:
@@ -347,6 +380,9 @@ sidebar, `ctrl-shift-l` the layout).
 - `orbit` runs `mods/orbit/blur.py` (python3) when the background is a
   picture of yours: it keeps a small blurred copy in `data/orbit-blur/` in
   herdr-app's home.
+- `orbit` reads each machine's tabs (`hc connect`) and `tab-icons/` when tabs
+  change, and that folder every 10 seconds on another machine (it makes it if
+  it is missing); it runs `glisk icon` once for each tab icon.
 - `orbit-status` and `orbit-glisk`, only for a glisk widget you list: copy
   the scripts of your `mods/glisk` into a hidden `.glisk` folder of their own
   (a mod can load no other mod's files) and run the `glisk` program, from
