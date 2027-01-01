@@ -24,7 +24,8 @@ terminals.
 
 Scenarios:
   popup   a click on cpu opens its popup, a second click closes it; a click
-          beside it closes it; ram and disk open theirs; "open in pane ⇥"
+          beside it closes it; gpu (with a card to read), ram and
+          disk open theirs; "open in pane ⇥"
           opens the same view in the right pane and closes the popup
   order   the taskbar: pinned in pin order, the shown space, those waiting
           (blocked, done), those at work; an idle unpinned space isn't there
@@ -499,7 +500,7 @@ def popup(ids):
             check("popup", f"{w} widget found", False, "not probed")
             return
     rects = {}
-    for w in ["cpu", "ram", "disk"]:
+    for w in [w for w in ["cpu", "gpu", "ram", "disk"] if w in p]:
         before = grab(f"popup-{w}-0")
         click(*centre(p[w]))
         check("popup", f"{w} opens", wait(lambda: overlays() == ["orbit-dialogs"]), str(overlays()))
@@ -1808,7 +1809,7 @@ def herdr_pill():
     return H - (16 + 34) * ZOOM
 
 BAR_FILE = f"{HOME}/orbit-bar.json"
-BAR = ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"]
+BAR = ["sidebar", "spaces", "notices", "space", "cpu", "gpu", "ram", "disk", "clock"]
 WIDGET = """import { View, div } from "gpui-kit";
 import { spaces, shared, setShared, theme } from "herdr";
 // tools/regress.py bar: a person's own bar widget, the name of the space in view.
@@ -1882,7 +1883,7 @@ def bar(ids):
     check("bar", "no file: the bar's own widgets, no notice", bar_set(BAR), json.dumps(shared().get("orbit.bar.set")))
     check("bar", "no file: only the status block in the bar's row", wait(lambda: blocks() == [("status", None)], 5), str(blocks()))
     was = squash(places())
-    check("bar", "no file: sidebar, taskbar, cpu, ram, disk", was == ["sidebar", "task", "cpu", "ram", "disk"], str(was))
+    check("bar", "no file: sidebar, taskbar, cpu, (gpu,) ram, disk", [k for k in was if k != "gpu"] == ["sidebar", "task", "cpu", "ram", "disk"], str(was))
 
     write({"bar": ["cpu", "disk", "space", "spaces", "sidebar"]})
     check("bar", "\"bar\" written while running: taken in", bar_set(["cpu", "disk", "space", "spaces", "sidebar"]), json.dumps(shared().get("orbit.bar.set")))

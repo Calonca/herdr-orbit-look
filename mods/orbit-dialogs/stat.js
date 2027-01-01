@@ -4,7 +4,7 @@ import { props, theme, closeOverlay, shared, setShared } from "herdr";
 import { System, bytes, pct, level } from "./system.js";
 import { pinButton } from "./pin.js";
 
-export const TITLES = { cpu: "cpu", ram: "memory", disk: "disk" };
+export const TITLES = { cpu: "cpu", gpu: "graphics", ram: "memory", disk: "disk" };
 
 const ROW = 22, CORE_COLUMNS = 3;
 
@@ -48,6 +48,13 @@ export class Stat {
         body.push(div().id("cores").flex_1().min_h(0).overflow_y_scrollbar()
           .child(h_flex().gap(14).items_start().children(cols)));
       }
+    } else if (p.stat === "gpu" && s.gpu) {
+      const { busy, own, shared: lent } = s.gpu;
+      body.push(row("busy", pct(busy), busy));
+      if (own) body.push(row("own memory", `${bytes(own.used)} of ${bytes(own.total)}`, own.used / own.total));
+      if (lent) body.push(row("shared", `${bytes(lent.used)} of ${bytes(lent.total)}`, lent.used / lent.total));
+    } else if (p.stat === "gpu" && s.cards) {
+      body.push(div().text_size(12.5).text_color(t.muted).child("no card to read on this computer"));
     } else if (p.stat === "ram" && s.mem) {
       const m = s.mem;
       body.push(row("used", `${bytes(m.used)} of ${bytes(m.total)}`, m.used / m.total));

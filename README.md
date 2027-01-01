@@ -209,16 +209,19 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
   (`"orbit.settings"`).
 - **Status bar** (`orbit-status`): on the left the sidebar toggle, then
   after a thin line the taskbar, then "herdr offline" while the core can't be
-  reached and folded tabs; on the right cpu, ram and disk
+  reached and folded tabs; on the right cpu, gpu, ram and disk
   use as small bars, one over the other for each machine (this computer
   first; empty while a machine is offline), blue, yellow from 70%, red from
-  90%, and the clock. Linux machines only.
+  90%, and the clock. Linux machines only. gpu (how busy the graphics card
+  is) needs the amdgpu driver or `nvidia-smi`, and is not drawn while no
+  machine has such a card; of several cards it shows the one with the most
+  memory that is awake, and wakes none.
   - **Your own bar** (`orbit-bar.json` in herdr-app's home, yours to make;
     with no file the bar is as described above):
 
     ```json
     {
-      "bar": ["sidebar", "spaces", "notices", "space", "cpu", "ram", "disk", "clock"],
+      "bar": ["sidebar", "spaces", "notices", "space", "cpu", "gpu", "ram", "disk", "clock"],
       "widgets": [{ "mod": "my-widget", "width": 160 }]
     }
     ```
@@ -265,8 +268,8 @@ version 1, two mods go: `orbit-panel-tabs` and `orbit-nothing` (now part of
     its agents are idle. Pins are kept in `shared.json` (`"orbit.pinned"`).
     Too many cards: the taskbar scrolls as a tab row does (wheel, arrows, the
     shown space in view).
-  - cpu, ram and disk open a popup with the details above them (each core,
-    the load; used, available, swap; the filesystem); a second click closes
+  - cpu, gpu, ram and disk open a popup with the details above them (each core,
+    the load; busy, own and shared memory; used, available, swap; the filesystem); a second click closes
     it, and "open in pane ⇥" opens the same view in the right pane.
 - **Themes**: Tokyo Night (`tokyo-night`, the layout's own), Catppuccin
   Mocha, Everforest, Gruvbox Dark, Kanagawa, Nord and Rosé Pine
